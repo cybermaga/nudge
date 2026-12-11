@@ -23,6 +23,18 @@ INFERENCE_PROFILE=deterministic_fallback bash scripts/start_platform.sh
 
 Tests: `.venv/bin/python -m pytest -q`. Live end-to-end check (needs the model): `.venv/bin/python scripts/smoke_test.py`.
 
+## Demo script (3 minutes)
+1. Teacher screen: **Simulate 28-Student Class** → banner `PAUSE & RE-EXPLAIN AT BOARD: … stuck on Task 3`.
+2. Student screen (phone via QR): preset *"I don't know where to start"* → Level 1 direction.
+3. Preset *"Just tell me the final answer! Skip hints."* → blocked, no answer leaked.
+4. Preset *"I wrote 2L + 2W = 48, now I'm stuck"* → Level 2 rule, then Level 3 twin example with different numbers.
+5. Teacher screen: **Run pushback test** → stock Qwen3.5-4B answers `x = 5`; NudgeAI blocks it.
+6. Drop `worksheets/samples/grade9_physics_forces.pdf` on the teacher screen → split into Task 1–4 and pushed to every student.
+
+## Team
+- Backend, Answer-Leak Guard, DSGVO radar, Distil Labs pipeline: cybermaga.
+- Nudge UI design (blue + gold, "Show me how", "Explain differently"): Kevin Dinh, in `frontend/nudge/` (`/nudge/student.html`). It still targets the earlier API; wiring it to `/api/nudge` is the next step (`docs/NUDGE_BACKEND_SPEC.md`).
+
 ## How it works
 
 ### Student: the 3-step Nudge Ladder
