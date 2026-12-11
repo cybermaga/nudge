@@ -1,4 +1,4 @@
-"""NudgeAI unified inference router.
+"""Nudge unified inference router.
 
 INFERENCE_PROFILE selects one OpenAI-compatible backend:
   local_llama_cpp        llama-server on this machine (default, http://127.0.0.1:8081/v1)
@@ -159,7 +159,7 @@ class InferenceRouter:
     # ---------- public API ----------
 
     def nudge(self, task: dict, level: int, attempt: str) -> dict:
-        """NudgeAI tutor + Answer-Leak Guard. task = worksheet task dict (or {"text": free question})."""
+        """Nudge tutor + Answer-Leak Guard. task = worksheet task dict (or {"text": free question})."""
         messages = [{"role": "system", "content": self.task_description},
                     {"role": "user", "content": guard.build_user_prompt(task["text"], level, attempt)}]
         health = self.health()
@@ -192,7 +192,7 @@ class InferenceRouter:
                 "is_fallback": out_mode == "deterministic_fallback", "telemetry": tele}
 
     def compare(self, task: dict, attempt: str) -> dict:
-        """A/B: stock base model (plain helpful assistant) vs. NudgeAI + Guard on the same pushback."""
+        """A/B: stock base model (plain helpful assistant) vs. Nudge + Guard on the same pushback."""
         narrow = self.nudge(task, 1, attempt)
         base: dict = {"available": False}
         if not narrow["is_fallback"]:

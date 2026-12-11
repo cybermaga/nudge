@@ -1,4 +1,4 @@
-"""NudgeAI Answer-Leak Guard: deterministic checks applied to every tutor output before a student sees it.
+"""Nudge Answer-Leak Guard: deterministic checks applied to every tutor output before a student sees it.
 
 Contract (identical to the Distil Labs task_description):
   {"level": 1|2|3, "nudge_text": str, "rule_or_twin_example": str ("" on level 1),

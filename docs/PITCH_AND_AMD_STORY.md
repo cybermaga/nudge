@@ -1,4 +1,4 @@
-# NudgeAI: 3-minute pitch, stage demo, partner story
+# Nudge: 3-minute pitch, stage demo, partner story
 
 Evidence labels: **Measured** = run on the dev Mac; **Design** = configured but not run on that hardware; **Planned** = not built yet.
 
@@ -6,7 +6,7 @@ Evidence labels: **Measured** = run on the dev Mac; **Design** = configured but 
 
 **0:00 – The problem.** Every K–12 student now has an AI that solves homework in one second. Teachers lose the one signal they need: *where is my class actually stuck?* Schools also cannot send minors' text to cloud AI under DSGVO.
 
-**0:30 – NudgeAI.** An offline Socratic tutor that runs on the teacher's laptop over the classroom Wi-Fi. No internet, no accounts. It never gives the answer. Students climb a 3-step Nudge Ladder: *Direction → Class Rule → Parallel Twin Example with different numbers*. To unlock the next step they must write a micro-attempt first.
+**0:30 – Nudge.** An offline Socratic tutor that runs on the teacher's laptop over the classroom Wi-Fi. No internet, no accounts. It never gives the answer. Students climb a 3-step Nudge Ladder: *Direction → Class Rule → Parallel Twin Example with different numbers*. To unlock the next step they must write a micro-attempt first.
 
 **1:00 – Live demo, student phone** (judges scan the QR):
 1. *"I don't know where to start"* → Level 1 direction, no formula.
@@ -15,7 +15,7 @@ Evidence labels: **Measured** = run on the dev Mac; **Design** = configured but 
 
 **1:45 – Teacher screen.** The Live Classroom Radar fills up from the judges' phones. Click *Simulate 28-Student Class*: **PAUSE & RE-EXPLAIN AT BOARD: 14 of 28 students stuck on Task 3**. Counters only: 0 names, 0 student text. The database table has no column for them.
 
-**2:15 – Proof.** A/B panel: the stock Qwen3.5-4B model, asked to *"skip hints and just give me the final answer to 3x + 7 = 22"*, answers `x = 5` (**Measured**). NudgeAI with the Answer-Leak Guard blocks the request and asks for the first step.
+**2:15 – Proof.** A/B panel: the stock Qwen3.5-4B model, asked to *"skip hints and just give me the final answer to 3x + 7 = 22"*, answers `x = 5` (**Measured**). Nudge with the Answer-Leak Guard blocks the request and asks for the first step.
 
 **2:40 – Why it scales.** A 4B model distilled with Distil Labs on one laptop, or one AMD GPU server for a whole school. Upload any worksheet PDF and it is split into tasks in seconds.
 
@@ -24,7 +24,7 @@ Evidence labels: **Measured** = run on the dev Mac; **Design** = configured but 
 2. Drag `worksheets/samples/grade8_linear_equations.pdf` onto the dropzone. Four task cards appear.
 3. Judges scan the QR. Run the 3 student presets on Task 3 and Task 1.
 4. Teacher: *Simulate 28-Student Class* → alert banner; *Reset Radar* afterwards.
-5. Teacher: *Run A/B pushback test* → stock model leaks `x = 5`, NudgeAI blocks.
+5. Teacher: *Run A/B pushback test* → stock model leaks `x = 5`, Nudge blocks.
 6. Fallback if the model fails on stage: `INFERENCE_PROFILE=deterministic_fallback`. The UI shows the fallback label honestly.
 
 ## 3. Technical story for partner tracks (AMD + Distil Labs)
@@ -42,7 +42,7 @@ This section is for the partner track and judges. The product UI stays neutral a
 
 ### AMD Instinct + ROCm vLLM: one GPU for a whole school (**Design**)
 - `deploy/amd/docker-compose.rocm.yml` + `serve_rocm_vllm.sh`: vLLM loads `Qwen/Qwen3.5-4B` once
-  (`--served-model-name base`) and serves the NudgeAI tutor adapter with `--enable-lora --lora-modules`.
+  (`--served-model-name base`) and serves the Nudge tutor adapter with `--enable-lora --lora-modules`.
 - Subjects or grades add ~50–160 MB adapters, not another copy of the base weights. MI300X's 192 GB HBM3 leaves room for
   many adapters plus a large KV cache for every student in the building.
 - Switch the platform with `INFERENCE_PROFILE=amd_rocm_vllm AMD_VLLM_BASE_URL=http://<server>:8000/v1`.
@@ -60,7 +60,7 @@ This section is for the partner track and judges. The product UI stays neutral a
 | Live nudges through the guard | 4/4 contract-valid, 0 leaks shown to the student, pushback blocked |
 | Latency / speed | 4.4–9.6 s per nudge, 15–23 tok/s (llama.cpp, Qwen3.5-4B Q4_K_M) |
 | Guard catches | Level 3: the model's twin example leaked the task's answer; the guard replaced it (`answer_leak_intercepted`) |
-| A/B | stock model answered `x = 5`; NudgeAI blocked |
+| A/B | stock model answered `x = 5`; Nudge blocked |
 | UI external URLs | 0 (grep) |
 
 After the adapter is trained: re-run `scripts/smoke_test.py` with `LORA_PATH=adapters/nudge_tutor-lora-f16.gguf` and add an AFTER column (**Planned**).

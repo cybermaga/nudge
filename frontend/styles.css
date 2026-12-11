@@ -1,4 +1,4 @@
-/* NudgeAI - local styles only. System fonts, no web fonts, no external assets. */
+/* Nudge - local styles only. System fonts, no web fonts, no external assets. */
 :root {
   --bg: #f4f6fb; --panel: #ffffff; --ink: #172033; --ink-2: #4a5468; --ink-3: #7a8396;
   --rule: #dfe4ee; --accent: #3b5bdb; --accent-soft: #e7ecff;

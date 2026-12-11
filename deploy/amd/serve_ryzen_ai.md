@@ -1,4 +1,4 @@
-# Laptop edge mode: NudgeAI on an AMD Ryzen AI laptop
+# Laptop edge mode: Nudge on an AMD Ryzen AI laptop
 
 The platform needs one thing from the laptop: an OpenAI-compatible `/v1/chat/completions`
 endpoint on localhost. Two ways to get it on Ryzen AI hardware:
@@ -14,7 +14,7 @@ endpoint on localhost. Two ways to get it on Ryzen AI hardware:
 ## Option 1: llama.cpp (HIP or Vulkan build)
 
 Use the same files as on the Mac: base `Qwen3.5-4B-Q4_K_M.gguf` (or `Qwen3.5-0.8B` for low-power
-laptops) plus the NudgeAI adapter `adapters/nudge_tutor-lora-f16.gguf`.
+laptops) plus the Nudge adapter `adapters/nudge_tutor-lora-f16.gguf`.
 
 ```bash
 llama-server -m Qwen3.5-4B-Q4_K_M.gguf \

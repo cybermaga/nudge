@@ -1,4 +1,4 @@
-"""NudgeAI API + static frontend. Everything is served from this machine; the only outbound call is to the
+"""Nudge API + static frontend. Everything is served from this machine; the only outbound call is to the
 configured local inference backend. Student text is processed in memory for one nudge and never stored."""
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def detect_lan_ip() -> str:
     return "127.0.0.1"
 
 
-app = FastAPI(title="NudgeAI", version="0.2.0", docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Nudge", version="0.2.0", docs_url="/api/docs", redoc_url=None)
 sheets = WorksheetStore()
 radar = RadarStore()
 router = InferenceRouter()
@@ -96,7 +96,7 @@ class CompareIn(BaseModel):
 @app.get("/api/health")
 def health():
     h = router.health()
-    return {"status": "ok", "product": "NudgeAI", "uptime_s": int(time.time() - STARTED), "worksheets": sheets.ids(),
+    return {"status": "ok", "product": "Nudge", "uptime_s": int(time.time() - STARTED), "worksheets": sheets.ids(),
             "lan_ip": LAN_IP, "port": PORT, "answer_leak_guard": "ACTIVE", **h,
             "runtime_label": h["runtime_label"] if h["llm_reachable"] or router.profile.base_url is None
             else "OFFLINE FALLBACK (LLM SERVER NOT RUNNING)"}

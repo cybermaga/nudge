@@ -1,4 +1,4 @@
-"""NudgeAI test suite: worksheet split, micro-attempt gate, Nudge Ladder contract, Answer-Leak Guard, DSGVO radar."""
+"""Nudge test suite: worksheet split, micro-attempt gate, Nudge Ladder contract, Answer-Leak Guard, DSGVO radar."""
 import json
 import os
 import re
@@ -201,7 +201,7 @@ def test_upload_api_switches_active(client):
 
 def test_qr_and_health(client):
     assert client.get("/api/qr.svg").text.lstrip().startswith("<svg")
-    assert client.get("/api/health").json()["product"] == "NudgeAI"
+    assert client.get("/api/health").json()["product"] == "Nudge"
 
 
 def test_frontend_has_no_external_urls():

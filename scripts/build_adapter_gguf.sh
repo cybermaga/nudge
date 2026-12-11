@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Convert a downloaded Distil Labs PEFT adapter (model-adapter/) into NudgeAI's GGUF LoRA, fully offline.
+# Convert a downloaded Distil Labs PEFT adapter (model-adapter/) into Nudge's GGUF LoRA, fully offline.
 #   bash scripts/build_adapter_gguf.sh distil_pipeline_nudge/runs/<slm-id>/model-adapter
 # Requires the converter prepared per distil_pipeline_nudge/convert_adapter_to_gguf.md (~/src/llama.cpp @ 8642541b2).
 set -euo pipefail

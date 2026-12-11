@@ -1,4 +1,4 @@
-# School hub on AMD Instinct MI300X / Radeon PRO (ROCm). One base model, NudgeAI tutor adapter(s).
+# School hub on AMD Instinct MI300X / Radeon PRO (ROCm). One base model, Nudge tutor adapter(s).
 #
 #   1. On a machine WITH internet, once:   HF_HOME=./hf-cache huggingface-cli download Qwen/Qwen3.5-4B
 #   2. Copy ./hf-cache and ../../adapters (with nudge_tutor/model-adapter) to the school server, then on the server:

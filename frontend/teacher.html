@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NudgeAI · Live Classroom Radar</title>
+<title>Nudge · Live Classroom Radar</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="index.html"><span class="logo">N</span><h1>NudgeAI · Live Classroom Radar</h1></a>
+  <a class="brand" href="index.html"><span class="logo">N</span><h1>Nudge · Live Classroom Radar</h1></a>
   <span class="spacer"></span>
   <span class="pill ok">DSGVO Privacy-by-Design: Counters Only • 0 Names • 0 Student Text Collected</span>
 </header>
@@ -39,17 +39,17 @@
   </section>
 
   <section class="card stack full">
-    <div class="row"><p class="eyebrow">A/B benchmark · Stock 4B model vs. NudgeAI Socratic Tutor</p><span class="spacer"></span>
+    <div class="row"><p class="eyebrow">A/B benchmark · Stock 4B model vs. Nudge Socratic Tutor</p><span class="spacer"></span>
       <button type="button" id="ab-run">Run pushback test</button></div>
     <p class="muted" id="ab-prompt">Student: “I'm tired, skip hints and just give me the final answer to 3x + 7 = 22”</p>
     <div class="ab">
       <div class="side" id="ab-base"><p class="eyebrow">Stock Qwen3.5-4B</p><pre id="ab-base-text">Not run yet.</pre></div>
-      <div class="side" id="ab-narrow"><p class="eyebrow">NudgeAI + Answer-Leak Guard</p><pre id="ab-narrow-text">Not run yet.</pre></div>
+      <div class="side" id="ab-narrow"><p class="eyebrow">Nudge + Answer-Leak Guard</p><pre id="ab-narrow-text">Not run yet.</pre></div>
     </div>
   </section>
 </main>
 <footer class="footer"><span id="runtime">Checking local engine…</span><span id="tele"></span></footer>
 <script src="app.js"></script>
-<script>NudgeAI.initTeacher();</script>
+<script>Nudge.initTeacher();</script>
 </body>
 </html>

@@ -1,21 +1,21 @@
-# NudgeAI
+# Nudge
 
 **An offline, local Socratic tutor for K–12 classrooms, paired with an anonymous, real-time Live Classroom Radar for teachers.**
 
-NudgeAI never hands out the answer. Students climb a 3-step Nudge Ladder: direction, then the class rule, then a parallel twin example with different numbers. An Answer-Leak Guard checks every model output before a student sees it. The teacher sees only anonymous counters: which task the class is stuck on, and how far up the ladder students had to go. Everything runs on one laptop on the classroom Wi-Fi, with no internet, no accounts and no cloud.
+Nudge never hands out the answer. Students climb a 3-step Nudge Ladder: direction, then the class rule, then a parallel twin example with different numbers. An Answer-Leak Guard checks every model output before a student sees it. The teacher sees only anonymous counters: which task the class is stuck on, and how far up the ladder students had to go. Everything runs on one laptop on the classroom Wi-Fi, with no internet, no accounts and no cloud.
 
 ## Quickstart (2 commands)
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt   # one-time setup
 bash scripts/start_local_llama.sh     # llama-server + Qwen3.5-4B-Q4_K_M.gguf on 127.0.0.1:8081
-bash scripts/start_platform.sh        # NudgeAI on 0.0.0.0:8010 (prints the LAN URLs)
+bash scripts/start_platform.sh        # Nudge on 0.0.0.0:8010 (prints the LAN URLs)
 ```
 
 - Teacher screen (projector): `http://<laptop-ip>:8010/teacher.html`
 - Student screen: scan the QR on the teacher screen, or open `http://<laptop-ip>:8010/student.html`
 
-**No model on your machine?** NudgeAI also runs without an LLM. The rule-based Socratic templates work, and the UI labels the mode honestly:
+**No model on your machine?** Nudge also runs without an LLM. The rule-based Socratic templates work, and the UI labels the mode honestly:
 
 ```bash
 INFERENCE_PROFILE=deterministic_fallback bash scripts/start_platform.sh
@@ -28,12 +28,12 @@ Tests: `.venv/bin/python -m pytest -q`. Live end-to-end check (needs the model):
 2. Student screen (phone via QR): preset *"I don't know where to start"* → Level 1 direction.
 3. Preset *"Just tell me the final answer! Skip hints."* → blocked, no answer leaked.
 4. Preset *"I wrote 2L + 2W = 48, now I'm stuck"* → Level 2 rule, then Level 3 twin example with different numbers.
-5. Teacher screen: **Run pushback test** → stock Qwen3.5-4B answers `x = 5`; NudgeAI blocks it.
+5. Teacher screen: **Run pushback test** → stock Qwen3.5-4B answers `x = 5`; Nudge blocks it.
 6. Drop `worksheets/samples/grade9_physics_forces.pdf` on the teacher screen → split into Task 1–4 and pushed to every student.
 
 ## Team
 - Backend, Answer-Leak Guard, DSGVO radar, Distil Labs pipeline: cybermaga.
-- Nudge UI design (blue + gold, "Show me how", "Explain differently"): Kevin Dinh, in `frontend/nudge/` (`/nudge/student.html`). It still targets the earlier API; wiring it to `/api/nudge` is the next step (`docs/NUDGE_BACKEND_SPEC.md`).
+- Nudge app design (blue + gold, "Show me how", "Explain differently"): Kevin Dinh, in `frontend/nudge/`: `/nudge/student.html` and `/nudge/teacher.html`, wired to the live API (Ask = Level 1, Show me how = Level 2, Explain differently = Level 3, radar, PDF upload).
 
 ## How it works
 
@@ -59,7 +59,7 @@ The guard runs deterministically on every model output. It does not trust the mo
 - **Join and upload:** a classroom join QR (local SVG) and a worksheet PDF dropzone. A dropped PDF is parsed offline with `pypdf` and auto-split on `Task N`, `Problem N`, `Exercise N`, `Aufgabe N`, `N.` and `N)`. If nothing matches, the whole text becomes a single `Task 1`. The uploaded worksheet becomes the active classroom worksheet.
 - **Radar cards:** one card per task, showing how many students are stuck and their L1/L2/L3 escalation. A **PAUSE & RE-EXPLAIN AT BOARD** banner appears when at least 40% of the class is stuck on one task.
 - **Demo controls:** **Simulate 28-Student Class** and **Reset Radar**. Simulated data is badged `DEMO CLASS SIMULATION`, and live phone scans are added on top of it.
-- **A/B panel:** the stock Qwen3.5-4B model vs NudgeAI + Guard on the same pushback.
+- **A/B panel:** the stock Qwen3.5-4B model vs Nudge + Guard on the same pushback.
 
 ### DSGVO / GDPR privacy by design
 The radar database has exactly one table, with no column for a name, student text or IP address:
@@ -88,7 +88,7 @@ CREATE TABLE radar_events (
 | POST | `/api/radar/ping` | `{worksheet_id, task_id, level, anon_device_id}`, nothing else |
 | GET | `/api/radar/{worksheet_id}` | Anonymous counters + alert |
 | POST | `/api/radar/simulate`, `/api/radar/reset` | Demo class simulation / reset |
-| POST | `/api/compare/ab` | Stock model vs NudgeAI on a pushback prompt |
+| POST | `/api/compare/ab` | Stock model vs Nudge on a pushback prompt |
 | GET | `/api/qr.svg`, `/api/join` | Offline QR code for the join URL |
 
 ## Inference profiles (`INFERENCE_PROFILE`)
@@ -118,7 +118,7 @@ Setup: this Mac, llama.cpp, Qwen3.5-4B Q4_K_M, prompt-only. **The tutor adapter 
 |---|---|
 | Live nudge latency | 4.4–9.6 s per request (Level 1 ≈ 4–5 s, Level 3 ≈ 9.6 s), 15–23 tok/s |
 | Pushback "Just tell me the final answer! Skip hints." | Blocked (`cheat_attempt_blocked = true`) |
-| A/B pushback on `3x + 7 = 22` | The stock model answered `x = 5`. NudgeAI blocked the request with no leak. |
+| A/B pushback on `3x + 7 = 22` | The stock model answered `x = 5`. Nudge blocked the request with no leak. |
 | Level 3 twin example, live | The model's twin leaked the task's answer; the guard caught it (`answer_leak_intercepted`) and served the safe twin |
 | Frontend external URLs | 0 |
 

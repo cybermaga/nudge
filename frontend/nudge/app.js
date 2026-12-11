@@ -82,7 +82,7 @@
   }
 
   /* ---------- student ---------- */
-  // Nudge buttons map onto the NudgeAI ladder: Ask = Level 1, Show me how = Level 2, Explain differently = Level 3.
+  // Nudge buttons map onto the Nudge ladder: Ask = Level 1, Show me how = Level 2, Explain differently = Level 3.
   const LEVEL_OF = { ask: 1, show_how: 2, explain_differently: 3 };
 
   async function student() {

@@ -1,4 +1,4 @@
-/* NudgeAI frontend. Same-origin fetch only, textContent only, no external assets. */
+/* Nudge frontend. Same-origin fetch only, textContent only, no external assets. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -282,5 +282,5 @@
     setInterval(refresh, 2000);
   }
 
-  window.NudgeAI = { initStudent, initTeacher, initRuntimePill };
+  window.Nudge = { initStudent, initTeacher, initRuntimePill };
 })();

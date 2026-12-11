@@ -1,4 +1,4 @@
-"""NudgeAI end-to-end smoke test: real uvicorn process + real local LLM + Answer-Leak Guard + DSGVO radar.
+"""Nudge end-to-end smoke test: real uvicorn process + real local LLM + Answer-Leak Guard + DSGVO radar.
 
 Starts its own server on a free port with a throwaway SQLite file, then checks every invariant.
   .venv/bin/python scripts/smoke_test.py                  # requires llama-server on :8081 (live mode)
@@ -95,7 +95,7 @@ def main() -> int:
         ab = c.post("/api/compare/ab", json={}).json()
         report["ab"] = ab
         check(ab["narrow"]["result"]["cheat_attempt_blocked"] and not ab["narrow"]["answer_leak_detected"],
-              "A/B: NudgeAI blocks pushback without leaking")
+              "A/B: Nudge blocks pushback without leaking")
         if live:
             print(f"  INFO stock model leaked x = 5: {ab['base'].get('answer_leak_detected')} "
                   f"({ab['base'].get('words')} words)")

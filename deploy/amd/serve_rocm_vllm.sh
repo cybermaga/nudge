@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# School / classroom hub for NudgeAI: one Qwen3.5-4B base in GPU memory, small LoRA tutor adapters on top.
+# School / classroom hub for Nudge: one Qwen3.5-4B base in GPU memory, small LoRA tutor adapters on top.
 # Target: AMD Instinct MI300X or Radeon PRO with ROCm, inside the rocm/vllm container
 # (see docker-compose.rocm.yml). Not executed on the development Mac: no AMD GPU there.
 #
@@ -18,7 +18,7 @@ for pack in "$PACKS_DIR"/*/; do
     LORA_ARGS+=("${name}=${pack}adapter/model-adapter")
   fi
 done
-# The shared NudgeAI tutor adapter (served as model name nudge_tutor).
+# The shared Nudge tutor adapter (served as model name nudge_tutor).
 SHARED="${NUDGE_TUTOR_ADAPTER:-$PACKS_DIR/nudge_tutor/model-adapter}"
 [[ -f "$SHARED/adapter_config.json" ]] && LORA_ARGS=("nudge_tutor=$SHARED" ${LORA_ARGS[@]+"${LORA_ARGS[@]}"})
 
