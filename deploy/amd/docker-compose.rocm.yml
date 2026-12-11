@@ -1,0 +1,40 @@
+# Campus hub on AMD Instinct MI300X / Radeon PRO (ROCm). One base model, many course adapters.
+#
+#   1. On a machine WITH internet, once:   HF_HOME=./hf-cache huggingface-cli download Qwen/Qwen3.5-4B
+#   2. Copy ./hf-cache and ../../packs to the campus server, then on the server:
+#        docker compose -f docker-compose.rocm.yml up -d
+#   3. The platform:  INFERENCE_PROFILE=amd_rocm_vllm AMD_VLLM_BASE_URL=http://<server>:8000/v1
+#
+# Pin VLLM_ROCM_IMAGE to a tested rocm/vllm tag before an event. Qwen3.5 support depends on the
+# vLLM version inside the image; this file was not run on AMD hardware during development.
+services:
+  study-critic-vllm:
+    image: ${VLLM_ROCM_IMAGE:-rocm/vllm:latest}
+    container_name: flightmode-study-critic
+    devices:
+      - /dev/kfd
+      - /dev/dri
+    group_add:
+      - video
+    ipc: host
+    shm_size: 16g
+    security_opt:
+      - seccomp=unconfined
+    cap_add:
+      - SYS_PTRACE
+    environment:
+      HF_HOME: /hf-cache
+      HF_HUB_OFFLINE: "1"            # air-gapped after the one-time download
+      TRANSFORMERS_OFFLINE: "1"
+      PACKS_DIR: /packs
+      VLLM_PORT: "8000"
+      MAX_LORAS: "8"
+      VLLM_API_KEY: ${VLLM_API_KEY:-EMPTY}
+    volumes:
+      - ./hf-cache:/hf-cache
+      - ../../packs:/packs:ro
+      - ./serve_rocm_vllm.sh:/serve_rocm_vllm.sh:ro
+    ports:
+      - "8000:8000"
+    entrypoint: ["bash", "/serve_rocm_vllm.sh"]
+    restart: unless-stopped

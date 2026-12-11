@@ -1,0 +1,29 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# Runtime state and logs (never commit)
+data/
+run/
+*.sqlite3
+*.log
+
+# Distil Labs run artifacts (dataset ids, downloads, model.tar)
+distil_pipeline/runs/
+*.bak
+model.tar
+
+# Model weights and adapters (distributed separately, not via git)
+*.gguf
+*.safetensors
+*.bin
+packs/*/adapter/model-adapter/
+
+# Secrets
+.env
+.env.*
+*.pem
+*api-key*.json

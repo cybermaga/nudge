@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Sparring Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="student">
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">FM</span><h1>Student Sparring Lab</h1></a>
+    <span class="spacer"></span>
+    <span class="pill neutral" id="runtime-pill">Checking engine…</span>
+    <span class="pill ok">Answer-Leak Guard: ACTIVE</span>
+  </header>
+
+  <main class="lab">
+    <!-- Left: bounded course vault -->
+    <section class="panel vault stack" aria-label="Course vault">
+      <header><h2>Bounded Course Vault</h2><span class="eyebrow">Pack</span></header>
+      <label class="field"><span class="eyebrow">Course cartridge</span>
+        <select id="course-select"></select>
+      </label>
+      <span class="scope-badge">AIR-GAPPED CORPUS: ONLY APPROVED COURSE READINGS</span>
+      <div id="sources" class="stack"></div>
+      <p class="notice" id="corpus-notice"></p>
+    </section>
+
+    <!-- Center: argument editor -->
+    <section class="panel stack" aria-label="Argument editor">
+      <header><h2>Thesis &amp; Argument Editor</h2><span class="eyebrow" id="course-goal-label">Your claim</span></header>
+      <p class="meta-line" id="course-goal"></p>
+      <label class="field"><span class="eyebrow">Name or handle (optional)</span>
+        <input type="text" id="handle" maxlength="40" placeholder="e.g. Ana">
+      </label>
+      <label class="field"><span class="eyebrow">Your argument: cite readings as [S1], [S2], [S3]</span>
+        <textarea id="submission" maxlength="4000" placeholder="State your claim and the evidence for it…"></textarea>
+      </label>
+      <button class="btn block" id="submit-btn">Challenge my argument</button>
+      <div>
+        <p class="eyebrow">One-click demo presets</p>
+        <div class="presets" id="presets"></div>
+      </div>
+      <div>
+        <p class="eyebrow">Your recent turns in this course</p>
+        <ul class="history" id="history"></ul>
+      </div>
+    </section>
+
+    <!-- Right: diagnostics -->
+    <section class="panel diagnostics stack" aria-label="Socratic challenger" id="diagnostics">
+      <header><h2>Socratic Challenger</h2><span class="eyebrow">Diagnostics</span></header>
+      <div id="result-empty" class="empty">Submit an argument to receive a critique and one counter-question.</div>
+      <div id="result" class="stack" hidden>
+        <div id="fallback-banner" class="banner" hidden>OFFLINE FALLBACK (LLM SERVER NOT RUNNING): rule-based critic, not a model answer.</div>
+        <div class="diag-row">
+          <span class="pill" id="status-pill"></span>
+          <span class="tag" id="fallacy-tag"></span>
+        </div>
+        <div>
+          <p class="eyebrow">Sources the critic relied on</p>
+          <div class="diag-row" id="cited"></div>
+        </div>
+        <div>
+          <div class="meter-label"><span>Defense Readiness</span><span id="score-label">0%</span></div>
+          <div class="meter" id="meter"><i></i></div>
+        </div>
+        <div>
+          <p class="eyebrow">Critique</p>
+          <p class="critique" id="critique"></p>
+        </div>
+        <div>
+          <p class="eyebrow">Counter-question</p>
+          <div class="question" id="question"></div>
+          <p class="nocopy">⊘ Copy-Paste Disabled by Design — Defend in Your Own Words</p>
+        </div>
+        <details>
+          <summary class="eyebrow">Guard log</summary>
+          <ul class="guard-log" id="guard-log"></ul>
+        </details>
+        <p class="meta-line" id="result-meta"></p>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

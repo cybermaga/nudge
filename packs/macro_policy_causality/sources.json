@@ -1,0 +1,20 @@
+[
+  {
+    "source_id": "S1",
+    "title": "Restaurant Employment After a Regional Wage Increase",
+    "kind": "Before-and-after regional time series (synthetic reading)",
+    "text": "In the 18 months after a region raised its minimum wage by 22%, restaurant employment fell by 4% and the share of outlets using self-service ordering kiosks rose from 9% to 17%. The same period saw a regional economic slowdown, with total retail spending down 3%. The analysis compares the region only with its own past and does not include a control region."
+  },
+  {
+    "source_id": "S2",
+    "title": "Border-County Comparison of Wage Policy Effects",
+    "kind": "Difference-in-differences design (synthetic reading)",
+    "text": "Comparing 64 pairs of neighbouring counties on opposite sides of a state border, where only one side raised its minimum wage, the study finds no statistically significant change in restaurant employment over two years (estimate -0.6%, 95% interval -2.1% to +0.9%). Because paired counties share local economic shocks, the design separates the wage effect from regional downturns better than single-region comparisons. The authors note the result covers moderate increases and may not generalize to very large ones."
+  },
+  {
+    "source_id": "S3",
+    "title": "Labor Costs and the Pace of Automation Adoption",
+    "kind": "Firm-level panel survey (synthetic reading)",
+    "text": "A survey of 1,150 food-service firms found that firms facing faster labor-cost growth were more likely to plan kiosk or ordering-app adoption within five years. However, firms that had already adopted kiosks cited customer demand and order accuracy more often than wages as the main reason. The survey records plans and stated reasons, not actual employment outcomes, and firms self-selected into responding."
+  }
+]

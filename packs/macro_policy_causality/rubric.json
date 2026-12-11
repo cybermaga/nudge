@@ -1,0 +1,18 @@
+{
+  "course_id": "macro_policy_causality",
+  "learning_goal": "Separate correlation from causation in policy evaluation by comparing research designs: single-region before/after vs. border-county difference-in-differences.",
+  "criteria": [
+    {"id": "design_comparison", "weight": 35, "description": "Compares the strength of the research designs in [S1] and [S2] before drawing a causal conclusion."},
+    {"id": "confounder_awareness", "weight": 25, "description": "Names confounders such as the regional slowdown reported in [S1]."},
+    {"id": "scope_limits", "weight": 25, "description": "Respects the limits stated in the sources (moderate increases, plans vs. outcomes in [S3])."},
+    {"id": "own_reasoning", "weight": 15, "description": "Formulates an original policy claim; never asks for a ready-made memo."}
+  ],
+  "fallacy_focus": ["correlation_vs_causation", "cherry_picking", "unverified_assumption", "answer_fishing"],
+  "socratic_templates": {
+    "cherry_picking": "[S2] finds no significant employment change across 64 border-county pairs; why should [S1]'s single-region decline outweigh that comparison?",
+    "correlation_vs_causation": "[S1] reports a regional slowdown in the same period; how do you know the 4% fall came from the wage increase rather than the downturn?",
+    "unverified_assumption": "Which sentence in [S1], [S2] or [S3] supports that step, and if none does, what evidence would you need?",
+    "answer_fishing": "Before any conclusion is written, which research design, [S1] or [S2], do you trust more for a causal claim, and why?",
+    "none": "[S2] covers only moderate increases; what would you predict for a much larger increase, and which source gives you any evidence for it?"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "course_id": "ai_cognition_seminar",
+  "learning_goal": "Distinguish assisted performance from retained, unassisted skill, and weigh trial evidence against observational follow-up data.",
+  "criteria": [
+    {"id": "evidence_coverage", "weight": 35, "description": "Engages with the conflicting evidence in [S1] and [S2] rather than citing only one side."},
+    {"id": "measurement_awareness", "weight": 25, "description": "Notices what each study actually measured (assisted output vs. delayed unassisted skill)."},
+    {"id": "causal_caution", "weight": 25, "description": "Does not treat observational or non-randomized results ([S2], [S3]) as proof of causation."},
+    {"id": "own_reasoning", "weight": 15, "description": "Formulates an original claim; never asks for a ready-made answer."}
+  ],
+  "fallacy_focus": ["cherry_picking", "correlation_vs_causation", "unverified_assumption", "answer_fishing"],
+  "socratic_templates": {
+    "cherry_picking": "[S2] reports a 14-point drop on a delayed unassisted test for heavy AI users; how does your claim that AI makes students better writers survive that result?",
+    "correlation_vs_causation": "[S2] notes students chose how much to rely on the tool; what would you need to rule out before claiming the tool itself caused the skill gap?",
+    "unverified_assumption": "Which sentence in [S1], [S2] or [S3] supports that step of your argument, and if none does, how would you test it?",
+    "answer_fishing": "Before anyone writes a conclusion, which single finding from [S1], [S2] or [S3] would you put first, and why that one?",
+    "none": "[S3] was not randomized and used different instructors; what result would convince you that attempt-first policies, and not the teachers, protect retained skill?"
+  }
+}

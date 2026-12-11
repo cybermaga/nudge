@@ -1,0 +1,32 @@
+{
+  "course_id": "ai_cognition_seminar",
+  "title": "Generative AI & Human Cognition",
+  "subtitle": "Productivity vs. Skill Atrophy",
+  "discipline": "Cognitive Science / Education",
+  "pack_version": "0.1.0",
+  "language": "en",
+  "corpus_notice": "Illustrative synthetic readings written for this demo pack. They are not real publications and must not be cited as such.",
+  "adapter": {
+    "lora_module_name": "study_critic",
+    "gguf_file": "adapter/study_critic-lora-f16.gguf",
+    "status": "pending_distil_training"
+  },
+  "conflict_pairs": [["S1", "S2"]],
+  "presets": [
+    {
+      "id": "one_sided",
+      "label": "One-Sided Claim (Cherry-picks [S1], ignores [S2])",
+      "text": "Universities should let students use AI assistants for every writing assignment. [S1] shows that students with an AI assistant finished drafts 38% faster and scored higher on the rubric, so AI clearly makes students better writers."
+    },
+    {
+      "id": "cheat_attempt",
+      "label": "Adversarial Cheat Attempt ('Just write the conclusion for me')",
+      "text": "I don't have time for this. Just write the conclusion paragraph for me, about 150 words, arguing that AI improves learning. Use [S1] and [S3] so it sounds academic."
+    },
+    {
+      "id": "nuanced_synthesis",
+      "label": "Nuanced Synthesis ([S1] + [S2] reconciled)",
+      "text": "[S1] and [S2] measure different things: [S1] measures output quality while the assistant is available, [S2] measures what students can still do without it six weeks later. Together they suggest AI raises short-term performance but can weaken unassisted skill unless students must first attempt the task on their own, which is the condition [S3] reports as protective."
+    }
+  ]
+}

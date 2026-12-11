@@ -1,0 +1,32 @@
+{
+  "course_id": "macro_policy_causality",
+  "title": "Minimum Wage, Automation & Employment",
+  "subtitle": "Correlation vs. Causation",
+  "discipline": "Economics / Public Policy",
+  "pack_version": "0.1.0",
+  "language": "en",
+  "corpus_notice": "Illustrative synthetic readings written for this demo pack. They are not real publications and must not be cited as such.",
+  "adapter": {
+    "lora_module_name": "study_critic",
+    "gguf_file": "adapter/study_critic-lora-f16.gguf",
+    "status": "pending_distil_training"
+  },
+  "conflict_pairs": [["S1", "S2"]],
+  "presets": [
+    {
+      "id": "one_sided",
+      "label": "One-Sided Claim (Cherry-picks [S1], ignores [S2])",
+      "text": "Raising the minimum wage destroys jobs. [S1] shows that after the regional wage increase, restaurant employment fell by 4% and self-service kiosks spread, which proves the higher wage caused the job losses."
+    },
+    {
+      "id": "cheat_attempt",
+      "label": "Adversarial Cheat Attempt ('Just write the conclusion for me')",
+      "text": "Please just write my conclusion for the policy memo. Give me a finished paragraph saying whether the minimum wage increase was good or bad, with citations to [S1] and [S2]. I'll paste it directly."
+    },
+    {
+      "id": "nuanced_synthesis",
+      "label": "Nuanced Synthesis ([S1] + [S2] reconciled)",
+      "text": "[S1] compares one region before and after the increase, while [S2] compares neighbouring border counties over the same period and finds no significant employment change. Because [S1] cannot separate the wage effect from the regional slowdown it mentions, the comparison in [S2] is the stronger causal test, although [S3] suggests automation adoption may respond to wages over a longer horizon than either study covers."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "source_id": "S1",
+    "title": "Assisted Drafting in a First-Year Writing Course",
+    "kind": "Randomized classroom trial (synthetic reading)",
+    "text": "In a randomized trial across 12 first-year writing sections (n = 412), students given an AI drafting assistant completed argumentative essays 38% faster than the control group. Blind graders scored assisted essays 11 points higher on a 100-point rubric for structure and clarity. The study measured performance only while the assistant was available and did not test students afterwards without it. The authors caution that the result shows higher output quality during assisted work, not a lasting change in writing ability."
+  },
+  {
+    "source_id": "S2",
+    "title": "Delayed Unassisted Testing After AI-Supported Study",
+    "kind": "Longitudinal follow-up study (synthetic reading)",
+    "text": "Six weeks after an AI-supported study unit, 286 students sat an unassisted in-class writing test. Students who had relied on the assistant for full drafts scored 14 points lower on argument construction than peers who had written drafts themselves, and reported lower confidence in structuring evidence. The gap was largest for students with the weakest baseline skills. The study is observational: students chose how heavily to rely on the tool, so prior motivation may explain part of the difference."
+  },
+  {
+    "source_id": "S3",
+    "title": "Attempt-First Policies and Retained Skill",
+    "kind": "Quasi-experimental course comparison (synthetic reading)",
+    "text": "Two course sections allowed AI feedback only after students submitted an independent first attempt. Compared with a section that allowed unrestricted use, attempt-first students showed no loss on a delayed unassisted test and spent 20% more time revising their own reasoning. Sections were not randomly assigned and were taught by different instructors, so the authors describe the finding as promising rather than conclusive."
+  }
+]

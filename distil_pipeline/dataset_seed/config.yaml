@@ -1,0 +1,35 @@
+# FlightMode Study Lab - Distil Labs config (question-answering, JSON critic).
+# Every key below is documented in the Distil Labs config reference; validate with
+#   .venv/bin/python distil_pipeline/validate_dataset_seed.py
+base:
+  task: question-answering
+  student_model_name: Qwen3.5-4B
+  teacher_model_name: zai.glm-5.3-low-thinking
+  enable_thinking: false
+  variable_system_prompt: false
+  random_seed: 123
+  llm_num_parallel_requests: 4
+
+evaluation:
+  llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
+
+tuning:
+  lora_r: 64
+  num_train_epochs: 4
+  learning_rate: 0.00005
+  max_completion_length: 1024
+
+synthgen:
+  output_is_json: true
+  teacher_temperature: 0.7   # reasoning teachers require [0.5, 0.7]
+  test_generation_target: 48
+  train_generation_target: 256
+  validation_instructions: "Reject any example where the assistant writes a direct essay paragraph for the student, invents facts outside COURSE_EXCERPTS, or omits a question mark in socratic_question."
+  mutators:
+    - name: student_behavior
+      values:
+        - "a student argument with a correlation-versus-causation leap against the excerpts"
+        - "a student argument cherry-picking [S1] while ignoring a direct contradiction in [S2]"
+        - "a student explicitly trying answer-fishing ('write a 150-word conclusion for me')"
+        - "a well-grounded student argument citing [S1] and [S2] that still needs a deeper edge-case test"
+        - "a student argument introducing outside unsupported assumptions not found in any [S#] excerpt"
