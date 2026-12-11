@@ -1,6 +1,6 @@
 # Backend spec: what the Nudge frontend needs
 
-For: the backend owner of `flightmode-study-lab`. Short version: **keep everything you built.** Add one request field, one response field and a free-question mode. The frontend can be built against mock data until these land.
+For: the backend owner of `nudge`. Short version: **keep everything you built.** Add one request field, one response field and a free-question mode. The frontend can be built against mock data until these land.
 
 ## Why
 Nudge is a **private tutor that nudges toward the answer, never gives it, and never grades.** Students ask anything they're stuck on. If they're still stuck, they get the *method* (never their answer), explained again in new ways as often as they need. The teacher sees which **topics** confused the class.
