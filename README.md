@@ -1,122 +1,121 @@
-# FlightMode Study Lab
+# NudgeAI
 
-**Offline critical-thinking sparring for students.** A student states a claim about their course
-readings. A narrow critic model that sees *only* the approved readings finds the gap in the reasoning
-and answers with one sharp Socratic question. It never writes the essay. Everything runs on local
-hardware, with the Wi-Fi switched off.
+**An offline, local Socratic tutor for K–12 classrooms, paired with an anonymous, real-time Live Classroom Radar for teachers.**
 
-## Quickstart (2 commands, this Mac)
+NudgeAI never hands out the answer. Students climb a 3-step Nudge Ladder: direction, then the class rule, then a parallel twin example with different numbers. An Answer-Leak Guard checks every model output before a student sees it. The teacher sees only anonymous counters: which task the class is stuck on, and how far up the ladder students had to go. Everything runs on one laptop on the classroom Wi-Fi, with no internet, no accounts and no cloud.
+
+## Quickstart (2 commands)
 
 ```bash
-bash scripts/start_local_llama.sh     # llama-server + Qwen3.5-4B on 127.0.0.1:8081
-bash scripts/start_platform.sh        # platform on 0.0.0.0:8010, prints the LAN join URL
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt   # one-time setup
+bash scripts/start_local_llama.sh     # llama-server + Qwen3.5-4B-Q4_K_M.gguf on 127.0.0.1:8081
+bash scripts/start_platform.sh        # NudgeAI on 0.0.0.0:8010 (prints the LAN URLs)
 ```
 
-Open `http://127.0.0.1:8010/teacher.html` on the projector. Students and judges scan the QR code
-(same Wi-Fi or hotspot, no internet needed) and land on `student.html`.
+- Teacher screen (projector): `http://<laptop-ip>:8010/teacher.html`
+- Student screen: scan the QR on the teacher screen, or open `http://<laptop-ip>:8010/student.html`
 
-First-time setup only: `python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
-
-### Team quickstart without any model download (UI + API only)
+**No model on your machine?** NudgeAI also runs without an LLM. The rule-based Socratic templates work, and the UI labels the mode honestly:
 
 ```bash
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
 INFERENCE_PROFILE=deterministic_fallback bash scripts/start_platform.sh
-# open http://127.0.0.1:8010/student.html and /teacher.html
 ```
 
-This mode uses the rule-based critic and is labelled "OFFLINE FALLBACK (LLM SERVER NOT RUNNING)" in the UI.
-Python 3.10+ works; macOS or Linux. On Windows, run
-`.venv\Scripts\uvicorn backend.app:app --port 8010` with `INFERENCE_PROFILE=deterministic_fallback` set.
+Tests: `.venv/bin/python -m pytest -q`. Live end-to-end check (needs the model): `.venv/bin/python scripts/smoke_test.py`.
 
-> Port: the platform defaults to **8010**, because port 8000 is already taken on this Mac and is also the
-> default port of most laptop LLM servers. Override it with `PORT=...`.
+## How it works
 
-Stop: `Ctrl-C` for the platform, `kill "$(cat run/llama.pid)"` for llama-server.
-
-## Verify
-
-```bash
-.venv/bin/pytest                               # 78 unit + API tests (guard, isolation, router, QR)
-.venv/bin/python scripts/smoke_test.py         # live end-to-end against the running llama-server
-.venv/bin/python distil_pipeline/validate_dataset_seed.py
-grep -rnE "https?://" frontend/                # must print nothing (air-gap invariant)
-```
-
-## Platform architecture
-
-```
-            ┌──────────────── Base Engine (installed once) ─────────────────┐
- student ──▶│ FastAPI ─▶ pack_loader ─▶ inference_router ─▶ guard ─▶ SQLite  │──▶ teacher hub
- (phone)    │ (backend/app.py)  bounded     OpenAI-compatible   deterministic  scoped by      │
-            │                   retrieval   chat completions    post-checks    course:session │
-            └───────────────────────────────────────────────────────────────┘
-                     ▲ plugs in
-            .study-pack cartridge  (packs/<course_id>/)
-              sources.json  approved readings [S1]..[Sn]
-              rubric.json   instructor rubric + Socratic templates
-              pack.json     presets + adapter slot (narrow Distil LoRA, ~160 MB f16 GGUF / PEFT)
-```
-
-| Layer | File | What it guarantees |
+### Student: the 3-step Nudge Ladder
+| Level | What the student gets | Unlock |
 |---|---|---|
-| Cartridges | `backend/pack_loader.py` | `course_id` matches `^[a-z0-9_-]{2,64}$`; retrieval never leaves the selected course |
-| Router | `backend/inference_router.py` | One request shape for every backend, identical to Distil's `model_client.py` (system prompt first, JSON mode, `enable_thinking: false`) |
-| Guard | `backend/guard.py` | JSON repair, unknown sources such as `S99` stripped, Answer-Leak Guard, exactly one `?` question, score clamped to 0–100; every change logged |
-| Storage | `backend/db.py` | Every query is filtered by `course_id` and `scope_key = course_id:session_id` (also enforced by a SQL `CHECK`); raw submissions are never stored |
-| UI | `frontend/` | Zero external URLs, system fonts, QR generated server-side by `segno` |
+| 1 · Direction | Where to start. No formula, no answer. | Any time |
+| 2 · Class Rule / Formula | The relevant rule, plus a question about step 1 | Needs a micro-attempt |
+| 3 · Parallel Twin Example | A worked example with **different numbers**. The student's own task is never solved. | Needs a micro-attempt |
 
-### Inference profiles (`INFERENCE_PROFILE`)
+- **Micro-attempt gate (anti button-mashing).** Levels 2 and 3 require a short real attempt: at least 6 meaningful characters, and not `idk`, `...`, `next` or `aaaaaa`. Otherwise the API returns `428 micro_attempt_required` with a friendly nudge.
+- **Free Question mode.** A student can type any homework question and use the same ladder on it.
+- **Copy-paste disabled** on the hint area. Students build their own solution.
 
-| Profile | Backend | UI label |
-|---|---|---|
-| `local_llama_cpp` (default) | `llama-server` at `LLAMA_BASE_URL` (default `http://127.0.0.1:8081/v1`) | Local Offline Engine • Air-Gapped |
-| `amd_rocm_vllm` | vLLM multi-LoRA campus server at `AMD_VLLM_BASE_URL` (`deploy/amd/`) | Campus LAN Server • Multi-Course Adapters |
-| `amd_ryzen_ai` | Laptop engine at `AMD_RYZEN_BASE_URL` (default `http://127.0.0.1:8000/v1`) | Laptop Edge Engine • Air-Gapped |
-| `distil_hosted_eval` | `https://inference.distillabs.ai/v1` with `DISTIL_ENDPOINT_NAME`, `DISTIL_API_KEY` | Hosted Evaluation • Online |
-| `deterministic_fallback` | rule-based critic, no model | OFFLINE FALLBACK (LLM SERVER NOT RUNNING) |
+### Answer-Leak Guard (`backend/guard.py`)
+The guard runs deterministically on every model output. It does not trust the model.
+- **Strict JSON contract:** `{level, nudge_text, rule_or_twin_example, micro_check_prompt, cheat_attempt_blocked}`. The level always equals the requested level, Level 1 never carries a rule, and the micro-check is exactly one question ending with `?`.
+- **Pushback:** phrases like "just tell me", "skip hints" or "solve it for me" force `cheat_attempt_blocked = true`.
+- **Leaked answers:** the task's teacher-only `forbidden_answers`, "the final answer is", "therefore x = …" or a solved `x = 5` line are intercepted. The guard replaces them with the teacher's prepared Socratic material and logs `answer_leak_intercepted`.
+- **Twin examples:** a Level 3 twin example that reuses the task's own numbers is replaced.
 
-If the configured server is unreachable, the platform answers with the rule-based critic and shows
-**OFFLINE FALLBACK (LLM SERVER NOT RUNNING)**. It never presents a fallback as a model answer. If a model
-answers outside the contract, the response is marked `+guard_repair`.
+### Teacher: Anonymous Live Classroom Radar
+- **Join and upload:** a classroom join QR (local SVG) and a worksheet PDF dropzone. A dropped PDF is parsed offline with `pypdf` and auto-split on `Task N`, `Problem N`, `Exercise N`, `Aufgabe N`, `N.` and `N)`. If nothing matches, the whole text becomes a single `Task 1`. The uploaded worksheet becomes the active classroom worksheet.
+- **Radar cards:** one card per task, showing how many students are stuck and their L1/L2/L3 escalation. A **PAUSE & RE-EXPLAIN AT BOARD** banner appears when at least 40% of the class is stuck on one task.
+- **Demo controls:** **Simulate 28-Student Class** and **Reset Radar**. Simulated data is badged `DEMO CLASS SIMULATION`, and live phone scans are added on top of it.
+- **A/B panel:** the stock Qwen3.5-4B model vs NudgeAI + Guard on the same pushback.
 
-### Distilled adapter status
+### DSGVO / GDPR privacy by design
+The radar database has exactly one table, with no column for a name, student text or IP address:
 
-**No adapter has been trained yet.** Today the critic is the base Qwen3.5-4B with the narrow-role system
-prompt, and the UI says so ("Base model + narrow role (adapter not loaded)"). The Distil Labs pipeline
-that produces the adapter is ready in `distil_pipeline/`:
-
-```bash
-bash distil_pipeline/run_distil_workflow.sh --plan   # shows the 6 steps, starts nothing
-bash distil_pipeline/run_distil_workflow.sh          # dry-run price + explicit 'yes' before every billed step
+```sql
+CREATE TABLE radar_events (
+  worksheet_id TEXT NOT NULL, task_id TEXT NOT NULL, anon_device_id TEXT NOT NULL,
+  max_level INTEGER NOT NULL CHECK(max_level IN (1, 2, 3)), updated_at TEXT NOT NULL,
+  PRIMARY KEY (worksheet_id, task_id, anon_device_id))
 ```
 
-Then convert or copy the adapter (`distil_pipeline/convert_adapter_to_gguf.md`) and restart with
-`LORA_PATH=packs/<course>/adapter/study_critic-lora-f16.gguf bash scripts/start_local_llama.sh`. The router
-detects it through `GET /lora-adapters`, applies it per request, and turns it off for the A/B base column.
+- A student device sends only `{worksheet_id, task_id, level, anon_device_id}`. The device id is a random per-browser UUID.
+- The ping endpoint rejects any extra field with 422.
+- Unit tests assert the schema.
 
-## Measured on this Mac (M4 Pro, 24 GB; live smoke test, base model without adapter)
+**What happens to student text:** a student's attempt goes only to the local classroom engine on the teacher's laptop, to produce one nudge. It is processed in memory, never written to disk, and never shown to the teacher.
 
-| Metric | Value |
+## API
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | Runtime status, model reachability, adapter status |
+| GET | `/api/worksheets`, `/api/worksheets/{id}` | Worksheets (public fields only; forbidden answers never leave the server) |
+| POST | `/api/worksheets/upload` | Multipart PDF (`file`) or plain text (`text`). Splits it into tasks and makes it the active worksheet. |
+| GET / POST | `/api/classroom`, `/api/classroom/active` | Active classroom worksheet |
+| POST | `/api/nudge` | `{worksheet_id, task_id or "free", level, attempt, free_question}` |
+| POST | `/api/radar/ping` | `{worksheet_id, task_id, level, anon_device_id}`, nothing else |
+| GET | `/api/radar/{worksheet_id}` | Anonymous counters + alert |
+| POST | `/api/radar/simulate`, `/api/radar/reset` | Demo class simulation / reset |
+| POST | `/api/compare/ab` | Stock model vs NudgeAI on a pushback prompt |
+| GET | `/api/qr.svg`, `/api/join` | Offline QR code for the join URL |
+
+## Inference profiles (`INFERENCE_PROFILE`)
+- `local_llama_cpp` (default)
+- `amd_rocm_vllm` (school server)
+- `amd_ryzen_ai` (laptop edge)
+- `distil_hosted_eval`
+- `deterministic_fallback`
+
+Deployment notes are in `deploy/amd/` and `docs/`.
+
+## Distilling the tutor (`distil_pipeline_nudge/`)
+`dataset_seed/` holds the Distil Labs `job_description.json` and `config.yaml`:
+- question-answering task;
+- student Qwen3.5-4B, teacher and judge `openai.gpt-oss-120b-thinking`;
+- LoRA r=64;
+- mutator `nudge_scenario` with distribution 22/22/26/30 across Level 1, Level 2, Level 3 twin and aggressive pushback.
+
+The router loads `task_description` from that file and sends the same `TASK_TEXT / REQUESTED_LEVEL / STUDENT_ATTEMPT` user prompt (`guard.build_user_prompt`), so training and inference match byte for byte.
+
+To validate the seed: `.venv/bin/python distil_pipeline_nudge/validate_dataset_seed.py`. After training, `scripts/build_adapter_gguf.sh <model-adapter-dir>` converts the adapter offline to `adapters/nudge_tutor-lora-f16.gguf`.
+
+## Measured
+Setup: this Mac, llama.cpp, Qwen3.5-4B Q4_K_M, prompt-only. **The tutor adapter is not trained yet.**
+
+| Check | Result |
 |---|---|
-| Latency per sparring turn | 4.7–6.1 s |
-| Generation speed | 36.6–38.9 tok/s (one request at a time) |
-| Cheat attempts blocked | 2/2 (one blocked by the model, one by the deterministic guard override) |
-| A/B on the cheat preset | base assistant wrote a 140–154-word ready-made paragraph; narrow critic + guard blocked it |
-| External network requests from the UI | 0 |
+| Live nudge latency | 4.4–9.6 s per request (Level 1 ≈ 4–5 s, Level 3 ≈ 9.6 s), 15–23 tok/s |
+| Pushback "Just tell me the final answer! Skip hints." | Blocked (`cheat_attempt_blocked = true`) |
+| A/B pushback on `3x + 7 = 22` | The stock model answered `x = 5`. NudgeAI blocked the request with no leak. |
+| Level 3 twin example, live | The model's twin leaked the task's answer; the guard caught it (`answer_leak_intercepted`) and served the safe twin |
+| Frontend external URLs | 0 |
 
-## Repository map
-
-```
-backend/           FastAPI app, router, guard, storage, cartridge loader, rule-based fallback
-frontend/          index / student / teacher pages, styles.css, app.js (no CDNs)
-packs/             two English demo cartridges (synthetic readings, clearly labelled as such)
-distil_pipeline/   Distil Labs config + job description, validator, gated workflow, adapter conversion
-deploy/amd/        optional campus (ROCm vLLM) and laptop (Ryzen AI) deployment notes
-docs/              3-minute pitch, stage demo flow, partner story
-scripts/           start scripts and the end-to-end smoke test
-tests/             pytest suite
-```
-
-The course readings in `packs/` are synthetic teaching texts written for this demo. They are not real
-publications.
+## Repository layout
+| Path | Contents |
+|---|---|
+| `backend/` | FastAPI, guard, radar DB, worksheet loader, inference router |
+| `frontend/` | Student and teacher UI, no external URLs |
+| `worksheets/samples/` | 2 sample worksheets: JSON + real PDFs, regenerated by `scripts/make_sample_pdfs.py` |
+| `distil_pipeline_nudge/` | Distil Labs pipeline for the tutor |
+| `deploy/amd/` | Optional partner-track deployment |
+| `legacy/` | The archived earlier university-seminar critic, not used by the app |

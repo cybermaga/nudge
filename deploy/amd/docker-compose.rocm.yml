@@ -1,16 +1,16 @@
-# Campus hub on AMD Instinct MI300X / Radeon PRO (ROCm). One base model, many course adapters.
+# School hub on AMD Instinct MI300X / Radeon PRO (ROCm). One base model, NudgeAI tutor adapter(s).
 #
 #   1. On a machine WITH internet, once:   HF_HOME=./hf-cache huggingface-cli download Qwen/Qwen3.5-4B
-#   2. Copy ./hf-cache and ../../packs to the campus server, then on the server:
+#   2. Copy ./hf-cache and ../../adapters (with nudge_tutor/model-adapter) to the school server, then on the server:
 #        docker compose -f docker-compose.rocm.yml up -d
 #   3. The platform:  INFERENCE_PROFILE=amd_rocm_vllm AMD_VLLM_BASE_URL=http://<server>:8000/v1
 #
 # Pin VLLM_ROCM_IMAGE to a tested rocm/vllm tag before an event. Qwen3.5 support depends on the
 # vLLM version inside the image; this file was not run on AMD hardware during development.
 services:
-  study-critic-vllm:
+  nudge-tutor-vllm:
     image: ${VLLM_ROCM_IMAGE:-rocm/vllm:latest}
-    container_name: flightmode-study-critic
+    container_name: nudgeai-tutor
     devices:
       - /dev/kfd
       - /dev/dri
@@ -32,7 +32,7 @@ services:
       VLLM_API_KEY: ${VLLM_API_KEY:-EMPTY}
     volumes:
       - ./hf-cache:/hf-cache
-      - ../../packs:/packs:ro
+      - ../../adapters:/packs:ro
       - ./serve_rocm_vllm.sh:/serve_rocm_vllm.sh:ro
     ports:
       - "8000:8000"

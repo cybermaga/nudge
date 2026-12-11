@@ -1,4 +1,4 @@
-# Solo flight mode: the same `.study-pack` on an AMD Ryzen AI laptop
+# Laptop edge mode: NudgeAI on an AMD Ryzen AI laptop
 
 The platform needs one thing from the laptop: an OpenAI-compatible `/v1/chat/completions`
 endpoint on localhost. Two ways to get it on Ryzen AI hardware:
@@ -14,11 +14,11 @@ endpoint on localhost. Two ways to get it on Ryzen AI hardware:
 ## Option 1: llama.cpp (HIP or Vulkan build)
 
 Use the same files as on the Mac: base `Qwen3.5-4B-Q4_K_M.gguf` (or `Qwen3.5-0.8B` for low-power
-laptops) plus the cartridge's `adapter/study_critic-lora-f16.gguf`.
+laptops) plus the NudgeAI adapter `adapters/nudge_tutor-lora-f16.gguf`.
 
 ```bash
 llama-server -m Qwen3.5-4B-Q4_K_M.gguf \
-  --lora packs/ai_cognition_seminar/adapter/study_critic-lora-f16.gguf \
+  --lora adapters/nudge_tutor-lora-f16.gguf \
   --host 127.0.0.1 --port 8000 -c 8192 -np 1 -ngl 99 --flash-attn on --jinja
 ```
 

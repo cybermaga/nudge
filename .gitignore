@@ -27,3 +27,9 @@ packs/*/adapter/model-adapter/
 .env.*
 *.pem
 *api-key*.json
+distil_pipeline_nudge/runs/
+
+# archived Distil runs and any datasets
+legacy/university_distil_pipeline/runs/
+legacy/university_distil_pipeline/d2_override/
+*.jsonl

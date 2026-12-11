@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Campus / classroom hub: one Qwen3.5-4B base in GPU memory, many 50 MB course adapters on top.
+# School / classroom hub for NudgeAI: one Qwen3.5-4B base in GPU memory, small LoRA tutor adapters on top.
 # Target: AMD Instinct MI300X or Radeon PRO with ROCm, inside the rocm/vllm container
 # (see docker-compose.rocm.yml). Not executed on the development Mac: no AMD GPU there.
 #
@@ -10,7 +10,7 @@ set -euo pipefail
 PACKS_DIR="${PACKS_DIR:-/packs}"
 PORT="${VLLM_PORT:-8000}"
 
-# One --lora-modules entry per cartridge that has a trained adapter (name=path).
+# One --lora-modules entry per adapter folder under $PACKS_DIR (name=path).
 LORA_ARGS=()
 for pack in "$PACKS_DIR"/*/; do
   name="$(basename "$pack")"
@@ -18,9 +18,9 @@ for pack in "$PACKS_DIR"/*/; do
     LORA_ARGS+=("${name}=${pack}adapter/model-adapter")
   fi
 done
-# The shared critic used by every pack (pack.json -> adapter.lora_module_name = study_critic).
-SHARED="${STUDY_CRITIC_ADAPTER:-$PACKS_DIR/ai_cognition_seminar/adapter/model-adapter}"
-[[ -f "$SHARED/adapter_config.json" ]] && LORA_ARGS=("study_critic=$SHARED" ${LORA_ARGS[@]+"${LORA_ARGS[@]}"})
+# The shared NudgeAI tutor adapter (served as model name nudge_tutor).
+SHARED="${NUDGE_TUTOR_ADAPTER:-$PACKS_DIR/nudge_tutor/model-adapter}"
+[[ -f "$SHARED/adapter_config.json" ]] && LORA_ARGS=("nudge_tutor=$SHARED" ${LORA_ARGS[@]+"${LORA_ARGS[@]}"})
 
 if [[ ${#LORA_ARGS[@]} -eq 0 ]]; then
   echo "No trained adapters found under $PACKS_DIR/*/adapter/model-adapter; serving the base model only." >&2

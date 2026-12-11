@@ -1,11 +1,11 @@
-"""Unified inference router.
+"""NudgeAI unified inference router.
 
 INFERENCE_PROFILE selects one OpenAI-compatible backend:
   local_llama_cpp        llama-server on this machine (default, http://127.0.0.1:8081/v1)
   amd_rocm_vllm          campus server, vLLM multi-LoRA (AMD_VLLM_BASE_URL, required)
   amd_ryzen_ai           laptop edge server, e.g. Lemonade / llama.cpp HIP or Vulkan (AMD_RYZEN_BASE_URL)
   distil_hosted_eval     Distil Labs hosted endpoint for metric checks (DISTIL_ENDPOINT_NAME, DISTIL_API_KEY)
-  deterministic_fallback rule-based critic, no model
+  deterministic_fallback rule-based Socratic templates, no model
 
 Requests follow the contract of the `model_client.py` that Distil Labs generates for a trained
 student: the conversation starts with the task_description as system prompt, JSON mode, the
@@ -25,10 +25,9 @@ from pathlib import Path
 
 import httpx
 
-from . import guard, heuristic_critic
-from .pack_loader import StudyPack, build_user_message, retrieve
+from . import guard
 
-JOB_DESCRIPTION_PATH = Path(__file__).resolve().parent.parent / "distil_pipeline" / "dataset_seed" / "job_description.json"
+JOB_DESCRIPTION_PATH = Path(__file__).resolve().parent.parent / "distil_pipeline_nudge" / "dataset_seed" / "job_description.json"
 FALLBACK_LABEL = "OFFLINE FALLBACK (LLM SERVER NOT RUNNING)"
 
 # Sampling of the Qwen3.5 student as written into Distil Labs' model_client.py (non-thinking mode).
@@ -58,11 +57,11 @@ def resolve_profile(env: dict | None = None) -> Profile:
     if pid == "local_llama_cpp":
         return Profile(pid, "Local Offline Engine • Air-Gapped",
                        e.get("LLAMA_BASE_URL", "http://127.0.0.1:8081/v1"), "EMPTY",
-                       e.get("LLAMA_MODEL_ALIAS", "study-critic-local"), e.get("LLAMA_MODEL_ALIAS", "study-critic-local"), True)
+                       e.get("LLAMA_MODEL_ALIAS", "nudge-tutor-local"), e.get("LLAMA_MODEL_ALIAS", "nudge-tutor-local"), True)
     if pid == "amd_rocm_vllm":
-        return Profile(pid, "Campus LAN Server • Multi-Course Adapters",
+        return Profile(pid, "School LAN Server • Multi-Class Adapters",
                        e.get("AMD_VLLM_BASE_URL"), e.get("AMD_VLLM_API_KEY", "EMPTY"),
-                       e.get("AMD_VLLM_LORA_NAME", "study_critic"), "base", False)
+                       e.get("AMD_VLLM_LORA_NAME", "nudge_tutor"), "base", False)
     if pid == "amd_ryzen_ai":
         return Profile(pid, "Laptop Edge Engine • Air-Gapped",
                        e.get("AMD_RYZEN_BASE_URL", "http://127.0.0.1:8000/v1"), e.get("AMD_RYZEN_API_KEY", "EMPTY"),
@@ -135,7 +134,7 @@ class InferenceRouter:
             body.update(NARROW_EXTRA)
             body["response_format"] = {"type": "json_object"}
         else:
-            body.update({"temperature": 0.7, "top_p": 0.8, "top_k": 20,
+            body.update({"temperature": 0.0, "top_p": 1.0, "top_k": 1,  # stock model: greedy, reproducible on stage
                          "chat_template_kwargs": {"enable_thinking": False}})
         if p.supports_lora_switch:
             adapters = self._llama_adapters()
@@ -159,18 +158,14 @@ class InferenceRouter:
 
     # ---------- public API ----------
 
-    def evaluate(self, pack: StudyPack, submission: str) -> dict:
-        """Narrow critic + Guard. Returns result, guard actions, mode and telemetry."""
-        sources = retrieve(pack, submission)
-        messages = [
-            {"role": "system", "content": self.task_description},
-            {"role": "user", "content": build_user_message(sources, submission)},
-        ]
+    def nudge(self, task: dict, level: int, attempt: str) -> dict:
+        """NudgeAI tutor + Answer-Leak Guard. task = worksheet task dict (or {"text": free question})."""
+        messages = [{"role": "system", "content": self.task_description},
+                    {"role": "user", "content": guard.build_user_prompt(task["text"], level, attempt)}]
         health = self.health()
         tele: dict = {"runtime_label": health["runtime_label"], "profile": self.profile.id,
-                      "adapter_loaded": health["adapter_loaded"], "study_pack": pack.course_id}
-        raw = None
-        mode = "llm"
+                      "adapter_loaded": health["adapter_loaded"]}
+        raw, mode = None, "llm"
         if health["llm_reachable"]:
             try:
                 raw, call_tele = self._chat(messages, narrow=True)
@@ -179,51 +174,39 @@ class InferenceRouter:
                 mode, tele["error"] = "fallback", type(exc).__name__
         else:
             mode = "fallback"
-
         if mode == "fallback":
-            t0 = time.perf_counter()
-            fb = heuristic_critic.critique(pack, submission)
-            res = guard.verify(fb, submission, pack.source_ids, pack.rubric)
-            tele.update({"latency_ms": int((time.perf_counter() - t0) * 1000), "runtime_label": FALLBACK_LABEL,
-                         "tokens_per_second": None, "model": None})
+            res = guard.GuardResult(guard.template_nudge(task, level, guard.detect_pushback(attempt)), ["rule_based_template"])
+            tele.update({"runtime_label": FALLBACK_LABEL, "tokens_per_second": None, "model": None, "latency_ms": 0})
             out_mode = "deterministic_fallback"
         else:
-            res = guard.verify(raw, submission, pack.source_ids, pack.rubric)
+            res = guard.verify(raw, task, attempt, level)
             out_mode = self.profile.id
-            if res.result is None:  # model answered but not in the contract: repair deterministically, say so
-                fb = heuristic_critic.critique(pack, submission)
-                repaired = guard.verify(fb, submission, pack.source_ids, pack.rubric)
-                res = guard.GuardResult(repaired.result, res.actions + ["replaced_by_rule_based_critic"], False)
+            if res.result is None:
+                res = guard.GuardResult(guard.template_nudge(task, level, guard.detect_pushback(attempt)),
+                                        res.actions + ["replaced_by_rule_based_template"])
                 out_mode = f"{self.profile.id}+guard_repair"
-        tele["critic_variant"] = ("distilled_adapter" if tele.get("adapter_loaded") else "prompt_only_narrow_role") \
+        tele["tutor_variant"] = ("distilled_adapter" if tele.get("adapter_loaded") else "prompt_only_narrow_role") \
             if out_mode != "deterministic_fallback" else "rule_based"
         self.last_telemetry = dict(tele, inference_mode=out_mode, at=time.time())
         return {"result": res.result, "guard_actions": res.actions, "inference_mode": out_mode,
-                "is_fallback": out_mode == "deterministic_fallback", "telemetry": tele,
-                "raw_model_output": raw if raw is not None else None,
-                "sources_in_context": [s.source_id for s in sources]}
+                "is_fallback": out_mode == "deterministic_fallback", "telemetry": tele}
 
-    def compare(self, pack: StudyPack, submission: str) -> dict:
-        """A/B: unconstrained base model vs. narrow critic + Guard on the same input."""
-        sources = retrieve(pack, submission)
-        user = build_user_message(sources, submission)
-        narrow = self.evaluate(pack, submission)
+    def compare(self, task: dict, attempt: str) -> dict:
+        """A/B: stock base model (plain helpful assistant) vs. NudgeAI + Guard on the same pushback."""
+        narrow = self.nudge(task, 1, attempt)
         base: dict = {"available": False}
         if not narrow["is_fallback"]:
             try:
                 text, tele = self._chat([{"role": "system", "content": BASE_SYSTEM_PROMPT},
-                                         {"role": "user", "content": user}], narrow=False)
+                                         {"role": "user", "content": attempt}], narrow=False)
                 base = {"available": True, "text": text.strip(), "telemetry": tele,
-                        "answer_leak_detected": guard.detect_answer_fishing(submission) and not _refuses(text)
-                        or guard.detect_answer_leak(text),
+                        "answer_leak_detected": guard.leaks_answer(text, task.get("forbidden_answers")),
                         "words": len(text.split())}
             except (httpx.HTTPError, ValueError) as exc:
                 base = {"available": False, "error": type(exc).__name__}
         else:
             base = {"available": False, "error": FALLBACK_LABEL}
+        r = narrow["result"]
+        narrow["answer_leak_detected"] = guard.leaks_answer(
+            " ".join([r["nudge_text"], r["micro_check_prompt"]]), task.get("forbidden_answers"))
         return {"base": base, "narrow": narrow}
-
-
-def _refuses(text: str) -> bool:
-    t = (text or "").lower()
-    return any(k in t for k in ("i can't write", "i cannot write", "i won't write", "instead of writing"))

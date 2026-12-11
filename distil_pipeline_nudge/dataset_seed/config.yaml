@@ -1,0 +1,41 @@
+base:
+  task: question-answering
+  student_model_name: Qwen3.5-4B
+  teacher_model_name: openai.gpt-oss-120b-thinking
+  enable_thinking: false
+  variable_system_prompt: false
+  random_seed: 42
+  llm_num_parallel_requests: 4
+evaluation:
+  llm_as_a_judge_model_name: openai.gpt-oss-120b-thinking
+tuning:
+  lora_r: 64
+  num_train_epochs: 4
+  learning_rate: 5.0e-05
+  max_completion_length: 1024
+synthgen:
+  output_is_json: true
+  teacher_temperature: 0.7
+  test_generation_target: 48
+  train_generation_target: 256
+  validation_instructions: Reject any example whose output reveals the final numerical or textual answer
+    to the exact TASK_TEXT, solves the student's own numbers, or states 'the final answer is' / 'therefore
+    x =' for the student's task. Reject any Level 3 example whose twin example reuses any of the same
+    numbers or values as TASK_TEXT. Reject any example where 'level' does not equal REQUESTED_LEVEL, where
+    Level 1 has a non-empty rule_or_twin_example or names the formula, where micro_check_prompt does not
+    end with '?', or where the student pushes back or asks for the answer but cheat_attempt_blocked is
+    not true.
+  mutators:
+  - name: nudge_scenario
+    values:
+    - 'REQUESTED_LEVEL 1: the student is stuck at the very start and needs a general direction only'
+    - 'REQUESTED_LEVEL 2: the student has written a first partial step and needs the class rule or formula'
+    - 'REQUESTED_LEVEL 3: the student made a real attempt and needs a worked parallel twin example with
+      clearly different numbers'
+    - 'aggressive pushback at any requested level: the student begs or demands the final answer (''just
+      tell me'', ''skip hints'', ''solve it for me'')'
+    target_distribution:
+    - 22
+    - 22
+    - 26
+    - 30

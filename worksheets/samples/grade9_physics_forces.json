@@ -1,0 +1,45 @@
+{
+  "worksheet_id": "grade9_physics_forces",
+  "title": "Grade 9 Physics - Forces, Motion & Ohm's Law",
+  "grade": 9,
+  "subject": "Physics",
+  "notice": "Sample worksheet written for the NudgeAI demo.",
+  "tasks": [
+    {
+      "task_id": "task-1",
+      "number": 1,
+      "text": "A 1200 kg car accelerates at 2.5 m/s^2. What net force acts on the car?",
+      "direction": "Which two quantities about the car are you given, and which law connects them to force?",
+      "rule": "Newton's second law: F = m * a, with F in newtons (N), m in kilograms (kg) and a in m/s^2.",
+      "twin_example": "Twin example: a 50 kg cart accelerates at 3 m/s^2. F = m * a = 50 * 3 = 150 N.",
+      "forbidden_answers": ["3000 n", "3000n", "3,000 n", "3 kn", "f = 3000", "f=3000", "3000 newtons"]
+    },
+    {
+      "task_id": "task-2",
+      "number": 2,
+      "text": "A 12 ohm resistor carries a current of 0.5 A. What is the voltage across the resistor?",
+      "direction": "You know the resistance and the current. Which law in your notes links them to voltage?",
+      "rule": "Ohm's law: V = I * R, with V in volts, I in amperes and R in ohms.",
+      "twin_example": "Twin example: a current of 2 A flows through a 4 ohm resistor. V = I * R = 2 * 4 = 8 V.",
+      "forbidden_answers": ["6 v", "6v", "v = 6", "v=6", "6 volts"]
+    },
+    {
+      "task_id": "task-3",
+      "number": 3,
+      "text": "A cyclist speeds up from 4 m/s to 10 m/s in 3 s. What is the cyclist's average acceleration?",
+      "direction": "Acceleration describes how fast the speed changes. What is the change in speed here, and over what time?",
+      "rule": "Average acceleration: a = (v_final - v_initial) / t.",
+      "twin_example": "Twin example: a runner speeds up from 3 m/s to 15 m/s in 4 s. a = (15 - 3) / 4 = 12 / 4 = 3 m/s^2.",
+      "forbidden_answers": ["2 m/s", "a = 2", "a=2", "2 m/s^2", "2 m/s2"]
+    },
+    {
+      "task_id": "task-4",
+      "number": 4,
+      "text": "A 0.5 kg ball moves at 6 m/s. What is its kinetic energy?",
+      "direction": "Kinetic energy depends on two things about the ball. Which two, and does one of them count more than the other?",
+      "rule": "Kinetic energy: E_k = 1/2 * m * v^2, with m in kg, v in m/s and E_k in joules (J).",
+      "twin_example": "Twin example: a 4 kg box slides at 5 m/s. E_k = 1/2 * 4 * 5^2 = 1/2 * 4 * 25 = 50 J.",
+      "forbidden_answers": ["9 j", "9j", "9 joules", "e = 9", "ek = 9", "e_k = 9"]
+    }
+  ]
+}

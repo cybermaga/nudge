@@ -1,160 +1,119 @@
-"""SQLite storage for sparring turns, strictly scoped by course_id and scope_key = course_id:session_id.
+"""Live Classroom Radar store. DSGVO privacy by design: the only table holds anonymous counters.
 
-Every read and write goes through a function that validates course_id and session_id first and
-filters by them in SQL with bound parameters; no function accepts free-form SQL. The raw student
-submission is never stored: only its length and a SHA-256 prefix, so the teacher feed stays anonymous.
+There is deliberately NO column for names, student text or IP addresses. A student device sends only
+{worksheet_id, task_id, level, anon_device_id}; the row keeps the highest Nudge Ladder level reached.
+Simulated demo students use anon_device_id values starting with "sim-".
 """
 from __future__ import annotations
 
-import hashlib
-import json
 import os
+import random
 import re
 import sqlite3
 import threading
-import time
+from datetime import datetime, timezone
 from pathlib import Path
 
-from .pack_loader import validate_course_id
-
-SESSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
-DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "flightmode.sqlite3"
-ACTIVE_WINDOW_S = 15 * 60
-
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS turns (
-    id               INTEGER PRIMARY KEY AUTOINCREMENT,
-    course_id        TEXT NOT NULL,
-    session_id       TEXT NOT NULL,
-    scope_key        TEXT NOT NULL,
-    created_at       REAL NOT NULL,
-    submission_len   INTEGER NOT NULL,
-    submission_sha   TEXT NOT NULL,
-    grounding_status TEXT NOT NULL,
-    fallacy_type     TEXT NOT NULL,
-    defense_score    INTEGER NOT NULL,
-    cited_sources    TEXT NOT NULL,
-    guard_actions    TEXT NOT NULL,
-    inference_mode   TEXT NOT NULL,
-    latency_ms       INTEGER NOT NULL,
-    CHECK (scope_key = course_id || ':' || session_id)
-);
-CREATE INDEX IF NOT EXISTS idx_turns_course ON turns(course_id, created_at);
-CREATE INDEX IF NOT EXISTS idx_turns_scope ON turns(scope_key, created_at);
-"""
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_DB = Path(os.environ.get("NUDGE_DB", ROOT / "data" / "nudgeai.sqlite3"))
+DEVICE_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+WORKSHEET_RE = re.compile(r"^[a-z0-9_-]{2,64}$")
+TASK_RE = re.compile(r"^task-[0-9]{1,3}$")
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS radar_events (
+  worksheet_id TEXT NOT NULL,
+  task_id TEXT NOT NULL,
+  anon_device_id TEXT NOT NULL,
+  max_level INTEGER NOT NULL CHECK(max_level IN (1, 2, 3)),
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (worksheet_id, task_id, anon_device_id)
+)"""
+RADAR_COLUMNS = ("worksheet_id", "task_id", "anon_device_id", "max_level", "updated_at")
+ALERT_SHARE = 0.4
 
 
-class ScopeError(ValueError):
+class RadarError(ValueError):
     pass
 
 
-def validate_session_id(session_id: str) -> str:
-    if not isinstance(session_id, str) or not SESSION_ID_RE.fullmatch(session_id):
-        raise ScopeError("invalid session_id: must match ^[A-Za-z0-9_-]{6,64}$")
-    return session_id
-
-
-def scope_key(course_id: str, session_id: str) -> str:
-    try:
-        validate_course_id(course_id)
-    except ValueError as exc:
-        raise ScopeError(str(exc)) from None
-    validate_session_id(session_id)
-    return f"{course_id}:{session_id}"
-
-
-def anon_label(course_id: str, session_id: str) -> str:
-    digest = hashlib.sha256(scope_key(course_id, session_id).encode()).hexdigest()[:4]
-    return f"Student {digest.upper()}"
-
-
-class TurnStore:
-    def __init__(self, path: Path | str | None = None) -> None:
-        self.path = Path(path or os.environ.get("FLIGHTMODE_DB") or DEFAULT_DB)
-        if str(self.path) != ":memory:":
-            self.path.parent.mkdir(parents=True, exist_ok=True)
+class RadarStore:
+    def __init__(self, path: Path | str = DEFAULT_DB) -> None:
+        self.path = str(path)
+        if self.path != ":memory:":
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
-        self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
-        self._conn.executescript(_SCHEMA)
+        self._conn = sqlite3.connect(self.path, check_same_thread=False)
+        self._conn.execute(SCHEMA)
         self._conn.commit()
 
-    def close(self) -> None:
-        self._conn.close()
+    def columns(self) -> list[str]:
+        return [r[1] for r in self._conn.execute("PRAGMA table_info(radar_events)")]
 
-    def record_turn(self, course_id: str, session_id: str, submission: str, result: dict,
-                    guard_actions: list[str], inference_mode: str, latency_ms: int,
-                    now: float | None = None) -> int:
-        key = scope_key(course_id, session_id)
-        sha = hashlib.sha256((submission or "").encode()).hexdigest()[:16]
+    def tables(self) -> list[str]:
+        return [r[0] for r in self._conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+
+    @staticmethod
+    def _check(worksheet_id: str, task_id: str, level: int, device: str) -> None:
+        if not WORKSHEET_RE.fullmatch(worksheet_id or ""):
+            raise RadarError("invalid worksheet_id")
+        if not TASK_RE.fullmatch(task_id or ""):
+            raise RadarError("invalid task_id")
+        if level not in (1, 2, 3) or isinstance(level, bool):
+            raise RadarError("level must be 1, 2 or 3")
+        if not DEVICE_RE.fullmatch(device or ""):
+            raise RadarError("invalid anon_device_id")
+
+    def ping(self, worksheet_id: str, task_id: str, level: int, anon_device_id: str) -> None:
+        self._check(worksheet_id, task_id, level, anon_device_id)
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         with self._lock:
-            cur = self._conn.execute(
-                "INSERT INTO turns (course_id, session_id, scope_key, created_at, submission_len,"
-                " submission_sha, grounding_status, fallacy_type, defense_score, cited_sources,"
-                " guard_actions, inference_mode, latency_ms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (course_id, session_id, key, now if now is not None else time.time(), len(submission or ""),
-                 sha, result["grounding_status"], result["fallacy_type"], int(result["defense_score"]),
-                 json.dumps(result["cited_sources"]), json.dumps(guard_actions), inference_mode,
-                 int(latency_ms)),
-            )
+            self._conn.execute(
+                "INSERT INTO radar_events VALUES (?,?,?,?,?) ON CONFLICT(worksheet_id, task_id, anon_device_id) "
+                "DO UPDATE SET max_level = MAX(max_level, excluded.max_level), updated_at = excluded.updated_at",
+                (worksheet_id, task_id, anon_device_id, level, now))
             self._conn.commit()
-            return int(cur.lastrowid)
 
-    def session_history(self, course_id: str, session_id: str, limit: int = 20) -> list[dict]:
-        key = scope_key(course_id, session_id)
+    def reset(self, worksheet_id: str) -> int:
+        if not WORKSHEET_RE.fullmatch(worksheet_id or ""):
+            raise RadarError("invalid worksheet_id")
         with self._lock:
-            rows = self._conn.execute(
-                "SELECT created_at, grounding_status, fallacy_type, defense_score, cited_sources"
-                " FROM turns WHERE course_id = ? AND scope_key = ? ORDER BY id DESC LIMIT ?",
-                (course_id, key, max(1, min(int(limit), 100))),
-            ).fetchall()
-        return [dict(r, cited_sources=json.loads(r["cited_sources"])) for r in rows]
+            n = self._conn.execute("DELETE FROM radar_events WHERE worksheet_id = ?", (worksheet_id,)).rowcount
+            self._conn.commit()
+        return n
 
-    def class_stats(self, course_id: str, now: float | None = None) -> dict:
-        try:
-            validate_course_id(course_id)
-        except ValueError as exc:
-            raise ScopeError(str(exc)) from None
-        now = now if now is not None else time.time()
-        with self._lock:
-            agg = self._conn.execute(
-                "SELECT COUNT(*) AS turns, AVG(defense_score) AS avg_score,"
-                " COUNT(DISTINCT CASE WHEN created_at >= ? THEN session_id END) AS active"
-                " FROM turns WHERE course_id = ?",
-                (now - ACTIVE_WINDOW_S, course_id),
-            ).fetchone()
-            fallacies = self._conn.execute(
-                "SELECT fallacy_type, COUNT(*) AS n FROM turns WHERE course_id = ?"
-                " GROUP BY fallacy_type ORDER BY n DESC",
-                (course_id,),
-            ).fetchall()
-            statuses = self._conn.execute(
-                "SELECT grounding_status, COUNT(*) AS n FROM turns WHERE course_id = ?"
-                " GROUP BY grounding_status",
-                (course_id,),
-            ).fetchall()
-            recent = self._conn.execute(
-                "SELECT session_id, created_at, grounding_status, fallacy_type, defense_score,"
-                " inference_mode, latency_ms FROM turns WHERE course_id = ? ORDER BY id DESC LIMIT 12",
-                (course_id,),
-            ).fetchall()
-        return {
-            "course_id": course_id,
-            "total_turns": int(agg["turns"] or 0),
-            "active_students": int(agg["active"] or 0),
-            "avg_defense_score": round(float(agg["avg_score"]), 1) if agg["avg_score"] is not None else None,
-            "fallacy_counts": {r["fallacy_type"]: int(r["n"]) for r in fallacies},
-            "status_counts": {r["grounding_status"]: int(r["n"]) for r in statuses},
-            "recent": [
-                {
-                    "student": anon_label(course_id, r["session_id"]),
-                    "created_at": r["created_at"],
-                    "grounding_status": r["grounding_status"],
-                    "fallacy_type": r["fallacy_type"],
-                    "defense_score": r["defense_score"],
-                    "inference_mode": r["inference_mode"],
-                    "latency_ms": r["latency_ms"],
-                }
-                for r in recent
-            ],
-        }
+    def simulate(self, worksheet_id: str, task_ids: list[str], class_size: int = 28, seed: int = 7) -> int:
+        """Seed a believable class: the third task is the hard one (about half the class stuck)."""
+        rng = random.Random(seed)
+        shares = [0.25, 0.32, 0.5, 0.36] + [0.3] * 40
+        n = 0
+        for idx, tid in enumerate(task_ids):
+            k = round(class_size * shares[idx])
+            for s in rng.sample(range(1, class_size + 1), k):
+                lvl = rng.choices([1, 2, 3], weights=[5, 3, 2] if idx != 2 else [3, 4, 4])[0]
+                self.ping(worksheet_id, tid, lvl, f"sim-{s:04d}-device")
+                n += 1
+        return n
+
+    def stats(self, worksheet_id: str, task_ids: list[str], class_size: int = 28) -> dict:
+        if not WORKSHEET_RE.fullmatch(worksheet_id or ""):
+            raise RadarError("invalid worksheet_id")
+        rows = self._conn.execute(
+            "SELECT task_id, anon_device_id, max_level FROM radar_events WHERE worksheet_id = ?", (worksheet_id,)).fetchall()
+        devices = {r[1] for r in rows}
+        simulated = any(d.startswith("sim-") for d in devices)
+        size = max(class_size, len(devices))
+        tasks = []
+        for tid in task_ids:
+            mine = [r for r in rows if r[0] == tid]
+            lv = {1: 0, 2: 0, 3: 0}
+            for r in mine:
+                lv[r[2]] += 1
+            tasks.append({"task_id": tid, "stuck": len(mine), "l1": lv[1], "l2": lv[2], "l3": lv[3],
+                          "share": round(len(mine) / size, 3) if size else 0.0})
+        worst = max(tasks, key=lambda t: (t["stuck"], t["l3"]), default=None)
+        alert = None
+        if worst and size and worst["stuck"] / size >= ALERT_SHARE:
+            alert = {"task_id": worst["task_id"], "stuck": worst["stuck"], "class_size": size}
+        return {"worksheet_id": worksheet_id, "class_size": size, "active_devices": len(devices),
+                "live_devices": len([d for d in devices if not d.startswith("sim-")]),
+                "simulated": simulated, "tasks": tasks, "alert": alert}

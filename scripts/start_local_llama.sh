@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Start (or reuse) the local llama-server for FlightMode Study Lab on 127.0.0.1:8081.
+# Start (or reuse) the local llama-server for NudgeAI on 127.0.0.1:8081.
 #   bash scripts/start_local_llama.sh                       # base Qwen3.5-4B + narrow role prompt
-#   LORA_PATH=packs/<course>/adapter/study_critic-lora-f16.gguf bash scripts/start_local_llama.sh
+#   LORA_PATH=adapters/nudge_tutor-lora-f16.gguf bash scripts/start_local_llama.sh
 # Stop:  kill "$(cat run/llama.pid)"
 set -euo pipefail
 
@@ -26,7 +26,7 @@ fi
 if curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then
   PID="$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t | head -1)"
   if [[ -f "$RUN/llama.pid" && "$(cat "$RUN/llama.pid")" == "$PID" ]]; then
-    echo "llama-server already running for FlightMode (pid $PID, port $PORT)"; exit 0
+    echo "llama-server already running for NudgeAI (pid $PID, port $PORT)"; exit 0
   fi
   echo "port $PORT is held by another process (pid $PID); not touching it. Set LLAMA_PORT and LLAMA_BASE_URL." >&2
   exit 1
@@ -34,7 +34,7 @@ fi
 
 nohup "$LLAMA" -m "$MODEL" ${LORA_ARGS[@]+"${LORA_ARGS[@]}"} \
   --host 127.0.0.1 --port "$PORT" \
-  --alias study-critic-local \
+  --alias nudge-tutor-local \
   -c $((SLOTS * CTX_PER_SLOT)) -np "$SLOTS" \
   -ngl 99 --flash-attn on --jinja \
   >"$RUN/llama.log" 2>&1 &

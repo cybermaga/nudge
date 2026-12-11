@@ -1,87 +1,70 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Student Sparring Lab</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NudgeAI · Student</title>
+<link rel="stylesheet" href="styles.css">
 </head>
-<body data-page="student">
-  <header class="topbar">
-    <a class="brand" href="index.html"><span class="brand-mark">FM</span><h1>Student Sparring Lab</h1></a>
-    <span class="spacer"></span>
-    <span class="pill neutral" id="runtime-pill">Checking engine…</span>
-    <span class="pill ok">Answer-Leak Guard: ACTIVE</span>
-  </header>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="logo">N</span><h1>NudgeAI</h1></a>
+  <span class="spacer"></span>
+  <span class="pill ok" title="The teacher radar only receives anonymous counters: worksheet, task, level and a random device id.">DSGVO Private • Zero Student Text Sent</span>
+  <span class="pill info">Copy-Paste Disabled • Build Your Own Solution</span>
+</header>
 
-  <main class="lab">
-    <!-- Left: bounded course vault -->
-    <section class="panel vault stack" aria-label="Course vault">
-      <header><h2>Bounded Course Vault</h2><span class="eyebrow">Pack</span></header>
-      <label class="field"><span class="eyebrow">Course cartridge</span>
-        <select id="course-select"></select>
-      </label>
-      <span class="scope-badge">AIR-GAPPED CORPUS: ONLY APPROVED COURSE READINGS</span>
-      <div id="sources" class="stack"></div>
-      <p class="notice" id="corpus-notice"></p>
-    </section>
+<main class="layout student-layout">
+  <section class="card stack">
+    <div class="tabs" role="tablist">
+      <button id="tab-ws" class="on" type="button">Worksheet</button>
+      <button id="tab-free" type="button">Free Question</button>
+    </div>
+    <div id="ws-pane" class="stack">
+      <label class="eyebrow" for="ws-select">Worksheet</label>
+      <select id="ws-select"></select>
+      <div id="task-list" class="task-list"></div>
+    </div>
+    <div id="free-pane" class="stack" hidden>
+      <label class="eyebrow" for="free-q">Your homework question</label>
+      <textarea id="free-q" placeholder="Type any homework question, for example: How do I find the area of a triangle with base 10 cm and height 7 cm?"></textarea>
+    </div>
+  </section>
 
-    <!-- Center: argument editor -->
-    <section class="panel stack" aria-label="Argument editor">
-      <header><h2>Thesis &amp; Argument Editor</h2><span class="eyebrow" id="course-goal-label">Your claim</span></header>
-      <p class="meta-line" id="course-goal"></p>
-      <label class="field"><span class="eyebrow">Name or handle (optional)</span>
-        <input type="text" id="handle" maxlength="40" placeholder="e.g. Ana">
-      </label>
-      <label class="field"><span class="eyebrow">Your argument: cite readings as [S1], [S2], [S3]</span>
-        <textarea id="submission" maxlength="4000" placeholder="State your claim and the evidence for it…"></textarea>
-      </label>
-      <button class="btn block" id="submit-btn">Challenge my argument</button>
-      <div>
-        <p class="eyebrow">One-click demo presets</p>
-        <div class="presets" id="presets"></div>
+  <section class="stack">
+    <div class="card stack">
+      <p class="eyebrow" id="task-label">Task</p>
+      <p class="task-text" id="task-text">Pick a task on the left.</p>
+      <div class="ladder" id="ladder">
+        <div class="step" data-l="1"><div class="n">LEVEL 1</div><div class="t">Direction</div><div class="d">Where to start. No formula, no answer.</div></div>
+        <div class="step" data-l="2"><div class="n">LEVEL 2</div><div class="t">Class Rule / Formula</div><div class="d">The rule plus a first-step question.</div></div>
+        <div class="step" data-l="3"><div class="n">LEVEL 3</div><div class="t">Parallel Twin Example</div><div class="d">Same method, different numbers.</div></div>
       </div>
-      <div>
-        <p class="eyebrow">Your recent turns in this course</p>
-        <ul class="history" id="history"></ul>
+      <label class="eyebrow" for="attempt">Your attempt (needed to unlock Level 2 and 3)</label>
+      <textarea id="attempt" placeholder="Write one small step: what you know, a first equation, or where you are stuck."></textarea>
+      <div class="presets" id="presets">
+        <button type="button" data-preset="1">“I don't know where to start”</button>
+        <button type="button" data-preset="2">“Just tell me the final answer! Skip hints.”</button>
+        <button type="button" data-preset="3">“I wrote 2L + 2W = 48, now I'm stuck”</button>
       </div>
-    </section>
+      <div class="row">
+        <button type="button" id="ask">Get Level 1 nudge</button>
+        <span class="muted" id="ask-hint"></span>
+      </div>
+      <div id="gate" class="gate-msg" hidden></div>
+    </div>
 
-    <!-- Right: diagnostics -->
-    <section class="panel diagnostics stack" aria-label="Socratic challenger" id="diagnostics">
-      <header><h2>Socratic Challenger</h2><span class="eyebrow">Diagnostics</span></header>
-      <div id="result-empty" class="empty">Submit an argument to receive a critique and one counter-question.</div>
-      <div id="result" class="stack" hidden>
-        <div id="fallback-banner" class="banner" hidden>OFFLINE FALLBACK (LLM SERVER NOT RUNNING): rule-based critic, not a model answer.</div>
-        <div class="diag-row">
-          <span class="pill" id="status-pill"></span>
-          <span class="tag" id="fallacy-tag"></span>
-        </div>
-        <div>
-          <p class="eyebrow">Sources the critic relied on</p>
-          <div class="diag-row" id="cited"></div>
-        </div>
-        <div>
-          <div class="meter-label"><span>Defense Readiness</span><span id="score-label">0%</span></div>
-          <div class="meter" id="meter"><i></i></div>
-        </div>
-        <div>
-          <p class="eyebrow">Critique</p>
-          <p class="critique" id="critique"></p>
-        </div>
-        <div>
-          <p class="eyebrow">Counter-question</p>
-          <div class="question" id="question"></div>
-          <p class="nocopy">⊘ Copy-Paste Disabled by Design — Defend in Your Own Words</p>
-        </div>
-        <details>
-          <summary class="eyebrow">Guard log</summary>
-          <ul class="guard-log" id="guard-log"></ul>
-        </details>
-        <p class="meta-line" id="result-meta"></p>
-      </div>
-    </section>
-  </main>
-  <script src="app.js"></script>
+    <div class="card stack answer" id="answer" hidden>
+      <div class="row"><p class="eyebrow" id="ans-level"></p><span id="ans-blocked" class="badge-block" hidden>Answer request blocked</span></div>
+      <p class="nudge-text no-copy" id="ans-nudge"></p>
+      <div class="box no-copy" id="ans-extra" hidden></div>
+      <p class="check no-copy" id="ans-check"></p>
+      <p class="actions" id="ans-actions"></p>
+    </div>
+  </section>
+</main>
+<footer class="footer" id="footer"><span id="runtime">Checking local engine…</span><span id="tele"></span></footer>
+<script src="app.js"></script>
+<script>NudgeAI.initStudent();</script>
 </body>
 </html>

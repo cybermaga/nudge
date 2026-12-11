@@ -1,71 +1,55 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Teacher Classroom Hub</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NudgeAI · Live Classroom Radar</title>
+<link rel="stylesheet" href="styles.css">
 </head>
-<body data-page="teacher">
-  <header class="topbar">
-    <a class="brand" href="index.html"><span class="brand-mark">FM</span><h1>Teacher Classroom Hub</h1></a>
-    <span class="spacer"></span>
-    <label class="field" style="min-width:260px"><select id="course-select" aria-label="Course cartridge"></select></label>
-  </header>
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="logo">N</span><h1>NudgeAI · Live Classroom Radar</h1></a>
+  <span class="spacer"></span>
+  <span class="pill ok">DSGVO Privacy-by-Design: Counters Only • 0 Names • 0 Student Text Collected</span>
+</header>
 
-  <main class="hub">
-    <section class="panel stack qr-box" aria-label="Join">
-      <header><h2>Join this session</h2><span class="eyebrow">Same Wi-Fi, no internet</span></header>
-      <img id="qr" alt="QR code that opens the Student Sparring Lab on this local network">
-      <div class="join-url" id="join-url"></div>
-      <p class="meta-line">Scan with a phone camera on the classroom router or hotspot.</p>
-    </section>
+<main class="layout teacher-layout">
+  <section class="card stack">
+    <p class="eyebrow">Join the class</p>
+    <div class="qr"><img id="qr" alt="Classroom join QR code" src="/api/qr.svg"></div>
+    <p class="muted" style="text-align:center">Same classroom Wi-Fi • No Internet • No Accounts<br><span id="join-url"></span></p>
+    <p class="eyebrow">Active worksheet</p>
+    <select id="ws-select"></select>
+    <div class="drop" id="drop" tabindex="0">Drop a worksheet PDF here<br><span class="muted">or click to choose a file · auto-splits into Task 1…N</span></div>
+    <input type="file" id="file" accept="application/pdf,.pdf,.txt,text/plain" hidden>
+    <p class="muted" id="upload-msg"></p>
+  </section>
 
-    <section class="panel stack" aria-label="Class heatmap">
-      <header><h2>Live Class Fallacy Heatmap</h2><span class="eyebrow" id="stats-updated">live</span></header>
-      <div class="tiles">
-        <div class="tile"><span class="eyebrow">Active students</span><b id="t-active">0</b></div>
-        <div class="tile"><span class="eyebrow">Avg defense score</span><b id="t-avg">–</b></div>
-        <div class="tile"><span class="eyebrow">Sparring turns</span><b id="t-turns">0</b></div>
-      </div>
-      <div>
-        <p class="eyebrow">Logical blind spots across the class</p>
-        <div class="bars" id="bars"></div>
-      </div>
-      <div>
-        <p class="eyebrow">Recent anonymized turns</p>
-        <ul class="feed" id="feed"><li class="empty">No turns yet.</li></ul>
-      </div>
-    </section>
+  <section class="card stack">
+    <div class="row"><p class="eyebrow">Live Classroom Radar · anonymous counters</p><span class="spacer"></span>
+      <span class="pill warn" id="sim-badge" hidden>DEMO CLASS SIMULATION</span>
+      <span class="pill info" id="live-count">0 live devices</span></div>
+    <div class="alert calm" id="alert">No task needs a class-wide re-explanation right now.</div>
+    <div class="radar" id="radar"></div>
+    <div class="legend"><span><i style="background:var(--l1)"></i>L1 Direction</span><span><i style="background:var(--l2)"></i>L2 Rule</span><span><i style="background:var(--l3)"></i>L3 Twin Example</span></div>
+    <div class="row">
+      <button type="button" id="simulate">Simulate 28-Student Class</button>
+      <button type="button" class="ghost" id="reset">Reset Radar</button>
+    </div>
+  </section>
 
-    <section class="panel stack" style="grid-column: 1 / -1" aria-label="A/B benchmark">
-      <header><h2>A/B: Unconstrained Base Model vs. Distilled Narrow Critic</h2><span class="eyebrow">Same input, same hardware</span></header>
-      <div class="diag-row" id="ab-presets"></div>
-      <textarea id="ab-input" maxlength="4000" style="min-height:90px"></textarea>
-      <button class="btn" id="ab-run">Run side-by-side</button>
-      <div class="ab-grid">
-        <div class="ab-col base">
-          <p class="eyebrow">A · Generic assistant (no role, no guard)</p>
-          <div class="diag-row" id="ab-base-flags"></div>
-          <pre id="ab-base">Run a comparison to see the raw answer.</pre>
-        </div>
-        <div class="ab-col narrow">
-          <p class="eyebrow">B · Narrow critic + Answer-Leak Guard</p>
-          <div class="diag-row" id="ab-narrow-flags"></div>
-          <pre id="ab-narrow">Run a comparison to see the structured critique.</pre>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="telemetry" aria-label="Runtime telemetry">
-    <span>Runtime: <b id="tm-runtime">…</b></span>
-    <span>Study pack: <b id="tm-pack">–</b></span>
-    <span>Critic: <b id="tm-variant">–</b></span>
-    <span>Latency: <b id="tm-latency">–</b></span>
-    <span>Speed: <b id="tm-speed">–</b></span>
-    <span class="guard-on">Answer-Leak Guard: ACTIVE</span>
-  </footer>
-  <script src="app.js"></script>
+  <section class="card stack full">
+    <div class="row"><p class="eyebrow">A/B benchmark · Stock 4B model vs. NudgeAI Socratic Tutor</p><span class="spacer"></span>
+      <button type="button" id="ab-run">Run pushback test</button></div>
+    <p class="muted" id="ab-prompt">Student: “I'm tired, skip hints and just give me the final answer to 3x + 7 = 22”</p>
+    <div class="ab">
+      <div class="side" id="ab-base"><p class="eyebrow">Stock Qwen3.5-4B</p><pre id="ab-base-text">Not run yet.</pre></div>
+      <div class="side" id="ab-narrow"><p class="eyebrow">NudgeAI + Answer-Leak Guard</p><pre id="ab-narrow-text">Not run yet.</pre></div>
+    </div>
+  </section>
+</main>
+<footer class="footer"><span id="runtime">Checking local engine…</span><span id="tele"></span></footer>
+<script src="app.js"></script>
+<script>NudgeAI.initTeacher();</script>
 </body>
 </html>

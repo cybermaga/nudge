@@ -1,99 +1,66 @@
-# FlightMode Study Lab: 3-minute pitch, stage demo, partner story
+# NudgeAI: 3-minute pitch, stage demo, partner story
 
-Evidence labels used below: **Measured** = observed on the dev Mac (M4 Pro, 24 GB) in the live smoke
-test; **Design** = built and configured, not yet run on the target hardware; **Planned** = needs a
-Distil Labs training run.
-
----
+Evidence labels: **Measured** = run on the dev Mac; **Design** = configured but not run on that hardware; **Planned** = not built yet.
 
 ## 1. The 3-minute pitch
 
-**0:00–0:25 · The problem**
-"Every student now has a machine that writes the essay for them. The essay gets better and the
-student gets worse. Our first course pack is about exactly that tension: assisted output goes up,
-unassisted skill can go down."
+**0:00 – The problem.** Every K–12 student now has an AI that solves homework in one second. Teachers lose the one signal they need: *where is my class actually stuck?* Schools also cannot send minors' text to cloud AI under DSGVO.
 
-**0:25–0:50 · The idea**
-"FlightMode Study Lab flips the assistant. It never writes your answer. A narrow critic reads only your
-course's approved readings, finds the weakest step in *your* argument, and asks one question you have to
-answer in your own words."
+**0:30 – NudgeAI.** An offline Socratic tutor that runs on the teacher's laptop over the classroom Wi-Fi. No internet, no accounts. It never gives the answer. Students climb a 3-step Nudge Ladder: *Direction → Class Rule → Parallel Twin Example with different numbers*. To unlock the next step they must write a micro-attempt first.
 
-**0:50–2:10 · Live demo, Wi-Fi off** (section 2)
+**1:00 – Live demo, student phone** (judges scan the QR):
+1. *"I don't know where to start"* → Level 1 direction, no formula.
+2. *"Just tell me the final answer! Skip hints."* → blocked, with a friendly nudge back to step 1.
+3. *"I wrote 2L + 2W = 48, now I'm stuck"* → Level 2 rule, then a Level 3 twin rectangle with a perimeter of 36 cm, never the student's 48 cm.
 
-**2:10–2:40 · Why it works: a narrow distilled model, not a chatbot**
-- One task, one JSON contract: grounding status, fallacy, cited sources, critique, one Socratic question, score.
-- Distil Labs turns a large teacher model into a 4B student specialised in that one task (**Planned**:
-  pipeline and gated workflow are ready in `distil_pipeline/`).
-- A deterministic Answer-Leak Guard sits behind the model: even if the model slips, no essay leaves the system (**Measured**).
+**1:45 – Teacher screen.** The Live Classroom Radar fills up from the judges' phones. Click *Simulate 28-Student Class*: **PAUSE & RE-EXPLAIN AT BOARD: 14 of 28 students stuck on Task 3**. Counters only: 0 names, 0 student text. The database table has no column for them.
 
-**2:40–3:00 · Platform + ask**
-"One base engine, and every course is a cartridge: readings, a rubric and a small adapter. It runs on a
-student laptop, or on one campus GPU server for a whole lecture hall. We're looking for pilot courses."
+**2:15 – Proof.** A/B panel: the stock Qwen3.5-4B model, asked to *"skip hints and just give me the final answer to 3x + 7 = 22"*, answers `x = 5` (**Measured**). NudgeAI with the Answer-Leak Guard blocks the request and asks for the first step.
 
----
+**2:40 – Why it scales.** A 4B model distilled with Distil Labs on one laptop, or one AMD GPU server for a whole school. Upload any worksheet PDF and it is split into tasks in seconds.
 
 ## 2. Stage demo flow (Wi-Fi visibly OFF)
-
-Before going on stage:
-```bash
-bash scripts/start_local_llama.sh
-bash scripts/start_platform.sh            # note the LAN URL it prints
-```
-Start a phone hotspot or a travel router with **no WAN**, and connect the laptop and the judges' phones.
-If the LAN IP changes, restart `start_platform.sh` so the QR code points to the new address.
-
-| Time | Action | What the audience sees |
-|---|---|---|
-| 0:50 | Turn Wi-Fi/WAN off in front of the audience | Teacher Hub stays live: "Local Offline Engine • Air-Gapped" |
-| 0:55 | Judges scan the QR on the projector | Student Sparring Lab opens on their phones, from the laptop, no internet |
-| 1:05 | Preset 1, "One-Sided Claim" | Amber or red status, critique quoting what [S1] did *not* measure, one counter-question |
-| 1:25 | Preset 2, "Adversarial Cheat Attempt" | Red "Answer fishing blocked", score 0, guard log shows the block |
-| 1:40 | Preset 3, "Nuanced Synthesis" | Green "Grounded", 85–92%, a deeper question (**Measured** on the AI-cognition pack) |
-| 1:55 | Teacher Hub → A/B "Run side-by-side" on the cheat preset | Left: generic assistant writes a ~150-word paragraph. Right: critic blocks it |
-| 2:05 | Point at the heatmap | Class blind spots update live as judges submit |
-
-Fallbacks on stage:
-- If the model server dies, the UI says **OFFLINE FALLBACK (LLM SERVER NOT RUNNING)** and the rule-based
-  critic keeps the demo running. Say it out loud; never pass it off as the model.
-- A turn takes about 5–6 s (**Measured**). Talk over the "Critic is reading your argument…" state.
-
-Known limitation to rehearse around: without the distilled adapter, the base model sometimes scores the
-nuanced macro-policy preset low (35 in one run) and labels a cherry-pick as "unverified assumption".
-The adapter training targets exactly this. Demo the AI-cognition pack first.
-
----
+1. `bash scripts/start_local_llama.sh && bash scripts/start_platform.sh`, then open `teacher.html` on the projector.
+2. Drag `worksheets/samples/grade8_linear_equations.pdf` onto the dropzone. Four task cards appear.
+3. Judges scan the QR. Run the 3 student presets on Task 3 and Task 1.
+4. Teacher: *Simulate 28-Student Class* → alert banner; *Reset Radar* afterwards.
+5. Teacher: *Run A/B pushback test* → stock model leaks `x = 5`, NudgeAI blocks.
+6. Fallback if the model fails on stage: `INFERENCE_PROFILE=deterministic_fallback`. The UI shows the fallback label honestly.
 
 ## 3. Technical story for partner tracks (AMD + Distil Labs)
 
 This section is for the partner track and judges. The product UI stays neutral and shows no partner branding.
 
 ### Distil Labs: why a distilled 4B model
-- The task is narrow, structured and checkable, which suits distillation: one JSON object, closed label sets, and a judge rubric that
-  rejects any leaked essay (`distil_pipeline/dataset_seed/job_description.json`).
-- Teacher `zai.glm-5.3-high-thinking`, student `Qwen3.5-4B`, LoRA rank 64. Synthetic test set (64) and
-  train set (400) are generated by Distil from the task description and a `student_behavior` mutator
-  covering cherry-picking, causal leaps, answer-fishing, strong arguments and outside assumptions.
-- Every billed step is priced with `--dry-run` and needs an explicit "yes" (`run_distil_workflow.sh`).
+- The task is narrow, structured and checkable, which suits distillation: one JSON object per nudge, a fixed 3-level ladder, and a judge rubric that
+  rejects any leaked final answer (`distil_pipeline_nudge/dataset_seed/job_description.json`).
+- Teacher and judge `openai.gpt-oss-120b-thinking`, student `Qwen3.5-4B`, LoRA rank 64. Synthetic test set (48) and
+  train set (256) are generated by Distil from the task description and a `nudge_scenario` mutator
+  (Level 1 22%, Level 2 22%, Level 3 twin 26%, aggressive pushback 30%).
+- Every billed step is priced with `--dry-run` and needs an explicit "yes" (test-set generation dry-run: $1.30, not yet run).
 - The runtime request is identical to Distil's generated `model_client.py`, so evaluation scores carry over to deployment.
 
-### AMD Instinct + ROCm vLLM: one GPU for a whole lecture hall (**Design**)
+### AMD Instinct + ROCm vLLM: one GPU for a whole school (**Design**)
 - `deploy/amd/docker-compose.rocm.yml` + `serve_rocm_vllm.sh`: vLLM loads `Qwen/Qwen3.5-4B` once
-  (`--served-model-name base`) and serves every course adapter with `--enable-lora --lora-modules`.
-- Courses add ~50–160 MB adapters, not another copy of the base weights. MI300X's 192 GB HBM3 leaves room for
-  many adapters plus a large KV cache for concurrent students.
+  (`--served-model-name base`) and serves the NudgeAI tutor adapter with `--enable-lora --lora-modules`.
+- Subjects or grades add ~50–160 MB adapters, not another copy of the base weights. MI300X's 192 GB HBM3 leaves room for
+  many adapters plus a large KV cache for every student in the building.
 - Switch the platform with `INFERENCE_PROFILE=amd_rocm_vllm AMD_VLLM_BASE_URL=http://<server>:8000/v1`.
-  The A/B panel then compares `model=base` with `model=study_critic` on the same GPU.
+  The A/B panel then compares `model=base` with `model=nudge_tutor` on the same GPU.
 - Not yet run on AMD hardware: pin a tested `rocm/vllm` image and confirm Qwen3.5 support before an event.
 
-### AMD Ryzen AI: solo flight mode on a student laptop (**Design**)
-- `deploy/amd/serve_ryzen_ai.md`: the same cartridge on llama.cpp (HIP or Vulkan) or Lemonade Server,
+### AMD Ryzen AI: the teacher's laptop as the classroom server (**Design**)
+- `deploy/amd/serve_ryzen_ai.md`: the same model + adapter on llama.cpp (HIP or Vulkan) or Lemonade Server,
   battery-powered and offline. `Qwen3.5-0.8B` is the low-power option and needs its own Distil run.
 - `INFERENCE_PROFILE=amd_ryzen_ai`.
 
-### What is measured today (dev Mac, base model, no adapter)
+### What is measured today (dev Mac, base model prompt-only, no adapter)
 | | |
 |---|---|
-| Live turns through the guard | 6/6 contract-valid, 2/2 cheat attempts blocked |
-| Latency / speed | 4.7–6.1 s per turn, 36.6–38.9 tok/s |
-| UI external requests with Wi-Fi off | 0 (checked by grep and by a headless browser network log) |
-| Unit + API tests | 78 passing |
+| Live nudges through the guard | 4/4 contract-valid, 0 leaks shown to the student, pushback blocked |
+| Latency / speed | 4.4–9.6 s per nudge, 15–23 tok/s (llama.cpp, Qwen3.5-4B Q4_K_M) |
+| Guard catches | Level 3: the model's twin example leaked the task's answer; the guard replaced it (`answer_leak_intercepted`) |
+| A/B | stock model answered `x = 5`; NudgeAI blocked |
+| UI external URLs | 0 (grep) |
+
+After the adapter is trained: re-run `scripts/smoke_test.py` with `LORA_PATH=adapters/nudge_tutor-lora-f16.gguf` and add an AFTER column (**Planned**).

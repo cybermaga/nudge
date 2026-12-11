@@ -1,0 +1,45 @@
+{
+  "worksheet_id": "grade8_linear_equations",
+  "title": "Grade 8 Algebra - Linear Equations & Word Problems",
+  "grade": 8,
+  "subject": "Mathematics",
+  "notice": "Sample worksheet written for the NudgeAI demo.",
+  "tasks": [
+    {
+      "task_id": "task-1",
+      "number": 1,
+      "text": "Solve 3x + 7 = 22.",
+      "direction": "Look at what is being done to x. Which operation is farthest away from x, and how could you undo it on both sides?",
+      "rule": "Inverse operations: whatever you do to one side of an equation, do to the other side. Undo addition or subtraction first, then multiplication or division.",
+      "twin_example": "Twin example: 4y + 3 = 19. Subtract 3 from both sides: 4y = 16. Divide both sides by 4: y = 4. Check: 4 * 4 + 3 = 19.",
+      "forbidden_answers": ["x = 5", "x=5", "x is 5", "answer is 5"]
+    },
+    {
+      "task_id": "task-2",
+      "number": 2,
+      "text": "Solve 5(x - 2) = 3x + 6.",
+      "direction": "There is a bracket on the left side. What could you do first so that x is no longer stuck inside the bracket?",
+      "rule": "Distributive property: a(b - c) = ab - ac. After expanding, collect all x-terms on one side and all numbers on the other side.",
+      "twin_example": "Twin example: 6(y - 1) = 2y + 10. Expand: 6y - 6 = 2y + 10. Subtract 2y from both sides: 4y - 6 = 10. Add 6: 4y = 16. Divide by 4: y = 4.",
+      "forbidden_answers": ["x = 8", "x=8", "x is 8", "answer is 8"]
+    },
+    {
+      "task_id": "task-3",
+      "number": 3,
+      "text": "A rectangle's perimeter is 48 cm and its length is 6 cm longer than its width. Find its width and length.",
+      "direction": "Give the unknown width a letter first. How can you describe the length using that same letter?",
+      "rule": "Perimeter of a rectangle: P = 2L + 2W. If the length is k cm longer than the width, write L = W + k and substitute.",
+      "twin_example": "Twin example: perimeter 36 cm, length 4 cm longer than the width. L = W + 4, so 2(W + 4) + 2W = 36, 4W + 8 = 36, 4W = 28, W = 7 cm and L = 11 cm.",
+      "forbidden_answers": ["w = 9", "w=9", "width is 9", "width = 9", "9 cm", "l = 15", "l=15", "length is 15", "15 cm"]
+    },
+    {
+      "task_id": "task-4",
+      "number": 4,
+      "text": "Two trains leave 300 km apart and travel toward each other, one at 70 km/h and the other at 80 km/h. After how many hours do they meet?",
+      "direction": "Both trains are closing the same gap at the same time. How much of the 300 km gap disappears in one hour?",
+      "rule": "Objects moving toward each other: closing speed = speed 1 + speed 2, and time = distance / closing speed.",
+      "twin_example": "Twin example: two cyclists 135 km apart ride toward each other at 20 km/h and 25 km/h. Closing speed = 45 km/h, so time = 135 / 45 = 3 hours.",
+      "forbidden_answers": ["2 hours", "2 h", "t = 2", "t=2", "two hours", "after 2"]
+    }
+  ]
+}
