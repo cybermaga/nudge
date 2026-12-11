@@ -4,6 +4,14 @@
 
 Nudge never hands out the answer. Students climb a 3-step Nudge Ladder: direction, then the class rule, then a parallel twin example with different numbers. An Answer-Leak Guard checks every model output before a student sees it. The teacher sees only anonymous counters: which task the class is stuck on, and how far up the ladder students had to go. Everything runs on one laptop on the classroom Wi-Fi, with no internet, no accounts and no cloud.
 
+## One-command demo (any Mac or Linux with Python 3.10+)
+
+```bash
+git clone https://github.com/cybermaga/nudge && cd nudge && bash scripts/demo.sh
+```
+
+It installs the dependencies, starts Nudge offline and opens the teacher and student pages. No model download needed (it uses the local model automatically if one runs on :8081).
+
 ## Quickstart (2 commands)
 
 ```bash
