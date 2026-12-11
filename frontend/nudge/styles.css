@@ -1,0 +1,152 @@
+/* Nudge - shared styles. System fonts only, no external requests (air-gap invariant). */
+:root {
+  --bg: #F7F8FB;
+  --card: #FFFFFF;
+  --ink: #1F2430;
+  --muted: #5A6070;
+  --line: #E4E6EC;
+  --blue: #2A4BD7;
+  --blue-dark: #1E3AB0;
+  --blue-tint: #E8EEFF;
+  --gold: #F2B33D;
+  --gold-tint: #FCE7B6;
+  --soft: #EEF1F8;
+  --radius: 20px;
+  --font: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 17px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--blue); }
+[hidden] { display: none !important; }
+
+.wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 24px; }
+.wrap.wide { max-width: 1120px; }
+
+/* Header */
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: flex-end; gap: 1px; text-decoration: none; color: var(--ink); }
+.brand svg { width: 30px; height: 36px; display: block; }
+.brand span { font-size: 32px; font-weight: 700; line-height: .8; letter-spacing: -1px; padding-bottom: 5px; }
+.brand-sub { font-size: 15px; color: var(--muted); margin-left: 10px; padding-bottom: 4px; }
+.top-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+select.subject {
+  appearance: none; -webkit-appearance: none;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 999px;
+  padding: 8px 36px 8px 16px; font-size: 15px; min-height: 44px; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 19px, calc(100% - 15px) 19px;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 14px; background: var(--soft); color: var(--muted); }
+.pill.gold { background: var(--gold-tint); color: var(--ink); font-weight: 700; }
+
+/* Cards and text */
+.card { background: var(--card); border-radius: var(--radius); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.card.tint { background: var(--blue-tint); }
+h1 { margin: 0; font-size: 34px; line-height: 1.15; letter-spacing: -.5px; }
+h2 { margin: 0; font-size: 20px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.label { font-size: 14px; font-weight: 700; color: var(--blue); }
+
+textarea {
+  width: 100%; min-height: 120px; resize: vertical;
+  background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: 19px;
+}
+textarea:focus, select:focus-visible, button:focus-visible, .chip:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-color: var(--blue); }
+
+/* Buttons */
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn {
+  border: none; border-radius: 14px; padding: 12px 22px; min-height: 50px; font-size: 17px; font-weight: 700; cursor: pointer;
+  background: var(--blue); color: #FFFFFF; transition: transform .12s ease, background .12s ease;
+}
+.btn:hover { background: var(--blue-dark); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--blue); border: 2px solid var(--blue); }
+.btn.ghost:hover { background: var(--blue-tint); }
+.btn.gold { background: var(--gold); color: var(--ink); }
+.btn.gold:hover { background: #E5A42A; }
+.btn.quiet { background: transparent; color: var(--muted); padding: 12px 8px; font-weight: 400; text-decoration: underline; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1.5px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; font-size: 14px; cursor: pointer; text-align: left;
+}
+.chip:hover { border-color: var(--blue); color: var(--blue); }
+
+/* Nudge card */
+.nudge-q { margin: 0; font-size: 24px; line-height: 1.35; }
+.nudge-x { margin: 0; font-size: 18px; line-height: 1.5; background: var(--card); border-radius: 14px; padding: 14px 16px; white-space: pre-line; }
+.steps { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
+.steps i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--blue); display: inline-block; }
+.steps i.on { background: var(--blue); }
+.sources { display: flex; flex-direction: column; gap: 6px; }
+.source { background: var(--card); border-radius: 12px; padding: 0; }
+.source summary { cursor: pointer; padding: 10px 14px; font-size: 15px; list-style: none; }
+.source summary::-webkit-details-marker { display: none; }
+.source summary b { color: var(--blue); }
+.source p { margin: 0; padding: 0 14px 12px; font-size: 15px; color: var(--muted); }
+.note { font-size: 15px; background: var(--card); border-radius: 12px; padding: 10px 14px; }
+
+.done { text-align: center; align-items: center; }
+.star { width: 64px; height: 64px; animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes pop { from { transform: scale(.2) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Thinking: a pencil scribble that draws itself */
+.thinking { display: flex; align-items: center; gap: 14px; color: var(--muted); }
+.thinking path { stroke-dasharray: 160; stroke-dashoffset: 160; animation: draw 1.4s ease-in-out infinite; }
+@keyframes draw { 50% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -160; } }
+@media (prefers-reduced-motion: reduce) {
+  .thinking path { animation: none; stroke-dashoffset: 0; }
+  .star { animation: none; }
+}
+
+details.history summary { cursor: pointer; color: var(--muted); font-size: 15px; }
+details.history ol { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 15px; color: var(--muted); }
+
+.foot { text-align: center; font-size: 14px; color: var(--muted); }
+.error { background: var(--soft); border-radius: 12px; padding: 10px 14px; font-size: 15px; }
+
+/* Teacher */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.stat { background: var(--card); border-radius: var(--radius); padding: 20px 22px; }
+.stat b { display: block; font-size: 40px; line-height: 1.1; color: var(--blue); }
+.layout { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.layout > .main { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.layout > .side { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.bars { display: flex; flex-direction: column; gap: 12px; }
+.bar-row { display: flex; flex-direction: column; gap: 4px; }
+.bar-head { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; }
+.bar { height: 12px; background: var(--soft); border-radius: 999px; overflow: hidden; display: flex; }
+.bar span { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; color: var(--muted); }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; vertical-align: -1px; margin-right: 4px; }
+.qr { background: #FFFFFF; border-radius: 14px; padding: 8px; align-self: center; width: 220px; max-width: 100%; }
+.qr img { width: 100%; display: block; }
+.url { font-size: 15px; word-break: break-all; text-align: center; }
+.empty { color: var(--muted); font-size: 15px; }
+
+/* Landing */
+.choose { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.choose a { text-decoration: none; color: var(--ink); background: var(--card); border-radius: var(--radius); padding: 28px; display: flex; flex-direction: column; gap: 8px; border: 2px solid transparent; }
+.choose a:hover { border-color: var(--blue); }
+.choose b { font-size: 22px; }
+
+@media (max-width: 520px) {
+  h1 { font-size: 28px; }
+  .nudge-q { font-size: 21px; }
+  .card { padding: 20px; }
+}
