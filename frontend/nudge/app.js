@@ -58,49 +58,51 @@
     }
   }
 
-  async function loadPacks(select) {
-    const { packs } = await api("/api/packs");
-    const q = new URLSearchParams(window.location.search).get("course");
-    const saved = store("nudge_course");
-    const pick = [q, saved].find((c) => c && packs.some((p) => p.course_id === c)) || (packs[0] && packs[0].course_id);
+  function deviceId() {
+    let id = store("nudge_anon_device");
+    if (!id || !/^[A-Za-z0-9-]{8,64}$/.test(id)) {
+      id = window.crypto.randomUUID ? window.crypto.randomUUID() : sessionId().replace(/_/g, "-") + "-dev";
+      store("nudge_anon_device", id);
+    }
+    return id;
+  }
+
+  async function loadSheets(select, preferId) {
+    const data = await api("/api/worksheets");
+    const sheets = data.worksheets;
+    const pick = [preferId, data.active_worksheet_id].find((w) => w && sheets.some((x) => x.worksheet_id === w)) || (sheets[0] && sheets[0].worksheet_id);
     select.textContent = "";
-    packs.forEach((p) => {
-      const o = el("option", null, p.title);
-      o.value = p.course_id;
-      if (p.course_id === pick) o.selected = true;
+    sheets.forEach((w) => {
+      const o = el("option", null, w.title);
+      o.value = w.worksheet_id;
+      if (w.worksheet_id === pick) o.selected = true;
       select.appendChild(o);
     });
-    return { packs, course: pick };
+    return { sheets, sheetId: pick, active: data.active_worksheet_id };
   }
 
   /* ---------- student ---------- */
-  // Until the backend supports `mode`, the request also carries a plain-language instruction.
-  const SHOW_HOW_NOTE = "\n\n(The student is still stuck and pressed \"Show me how\". Explain the general method step by step using a similar example with different numbers or a different case. Do not solve the student's own task or state its final result. End with one question that hands it back.)";
-  const VARIANT_NOTES = [
-    "\n\n(The student still doesn't get it. Explain the same method again in much simpler words and shorter sentences. Do not solve the student's own task.)",
-    "\n\n(The student still doesn't get it. Break the method into very small steps and give only the first one or two. Do not solve the student's own task.)",
-    "\n\n(The student still doesn't get it. Show the method on a different similar example. Do not solve the student's own task.)",
-    "\n\n(The student still doesn't get it. Explain the idea with an everyday picture or analogy. Do not solve the student's own task.)",
-  ];
+  // Nudge buttons map onto the NudgeAI ladder: Ask = Level 1, Show me how = Level 2, Explain differently = Level 3.
+  const LEVEL_OF = { ask: 1, show_how: 2, explain_differently: 3 };
 
   async function student() {
-    const sid = sessionId();
     const select = $("subject");
-    let packs = [];
-    let course = null;
-    const s = { original: "", mode: "ask", explainCount: 0, usedHelp: false, last: null, busy: false };
+    let sheets = [];
+    let sheetId = null;
+    let activeSeen = null;
+    const s = { original: "", taskId: null, taskText: "", mode: "ask", explainCount: 0, usedHelp: false, last: null, busy: false };
 
-    function pack() { return packs.find((p) => p.course_id === course); }
-
+    function sheet() { return sheets.find((w) => w.worksheet_id === sheetId); }
     function renderSolved() { $("solved-n").textContent = store("nudge_solved_solo") || "0"; }
 
     function renderExamples() {
       const box = $("examples");
       box.textContent = "";
-      (pack() ? pack().presets : []).forEach((preset) => {
-        const b = el("button", "chip", preset.label.replace(/\s*\(.*\)\s*$/, ""));
+      (sheet() ? sheet().tasks : []).forEach((t) => {
+        const b = el("button", "chip", "Task " + t.number);
         b.type = "button";
-        b.addEventListener("click", () => { $("question").value = preset.text; $("question").focus(); });
+        b.title = t.text;
+        b.addEventListener("click", () => { $("question").value = t.text; s.taskId = t.task_id; s.taskText = t.text; $("question").focus(); });
         box.appendChild(b);
       });
     }
@@ -125,33 +127,12 @@
     function renderSteps() {
       const steps = $("steps");
       steps.textContent = "";
-      const dot = (on) => { const i = el("i", on ? "on" : ""); steps.appendChild(i); };
-      dot(true);
-      dot(s.usedHelp);
-      dot(s.explainCount > 0);
+      const dot = (on) => { steps.appendChild(el("i", on ? "on" : "")); };
+      dot(true); dot(s.usedHelp); dot(s.explainCount > 0);
       let text = "asked";
       if (s.usedHelp) text = "shown how";
       if (s.explainCount > 0) text = "explained again" + (s.explainCount > 1 ? " ×" + s.explainCount : "");
       steps.appendChild(el("span", null, text));
-    }
-
-    function renderSources(ids) {
-      const box = $("sources");
-      box.textContent = "";
-      const p = pack();
-      if (!p || !ids || !ids.length) return;
-      box.appendChild(el("span", "small muted", "From your material"));
-      ids.forEach((sid2) => {
-        const src = p.sources.find((x) => x.source_id === sid2);
-        if (!src) return;
-        const d = el("details", "source");
-        const sum = el("summary");
-        sum.appendChild(el("b", null, src.source_id + " "));
-        sum.appendChild(document.createTextNode(src.title));
-        d.appendChild(sum);
-        d.appendChild(el("p", null, src.text));
-        box.appendChild(d);
-      });
     }
 
     function pushHistory(text) {
@@ -160,21 +141,20 @@
       $("history-list").appendChild(el("li", null, text));
     }
 
-    function render(out, mode) {
+    function render(out) {
       const r = out.result || {};
-      if (s.last) pushHistory(s.last.result && s.last.result.socratic_question);
+      if (s.last) pushHistory(s.last.result && s.last.result.micro_check_prompt);
       s.last = out;
-      let expl = r.explanation || (mode !== "ask" ? r.critique : "");
-      if (r.grounding_status === "answer_fishing_blocked") {
-        expl = "I can't hand you the answer, but you're closer than you think. Let's get you there.";
-      }
+      let expl = r.nudge_text || "";
+      if (r.rule_or_twin_example) expl += "\n\n" + r.rule_or_twin_example;
       $("explanation").hidden = !expl;
-      $("explanation").textContent = expl || "";
-      $("nudge-q").textContent = r.socratic_question || "What's the first thing you'd try?";
+      $("explanation").textContent = expl;
+      $("explanation").style.whiteSpace = "pre-wrap";
+      $("nudge-q").textContent = r.micro_check_prompt || "What's the first thing you'd try?";
       $("more-help").textContent = s.usedHelp ? "Explain differently" : "Show me how";
       $("teacher-hint").hidden = s.explainCount < 3;
+      $("sources").textContent = "";
       renderSteps();
-      renderSources(r.cited_sources);
       show("nudge");
     }
 
@@ -184,51 +164,52 @@
       if (mode === "ask") {
         s.original = $("question").value.trim();
         if (!s.original) { showError("Type what you're stuck on first. Even half a sentence is fine."); return; }
+        if (s.taskId && s.original !== s.taskText) s.taskId = null;  // edited text = free question
         s.explainCount = 0; s.usedHelp = false; s.last = null;
         $("history-list").textContent = ""; $("history").hidden = true;
       }
-      let note = "";
-      let variant = 0;
-      if (mode === "show_how") { s.usedHelp = true; note = SHOW_HOW_NOTE; }
-      if (mode === "explain_differently") { variant = s.explainCount % VARIANT_NOTES.length; s.explainCount += 1; note = VARIANT_NOTES[variant]; }
-      s.mode = mode;
+      const level = LEVEL_OF[mode];
+      const body = { worksheet_id: sheetId, level: level, attempt: s.original };
+      if (s.taskId) { body.task_id = s.taskId; body.attempt = mode === "ask" ? "" : "I read the task and I am still stuck on how to start it."; }
+      else { body.task_id = "free"; body.free_question = s.original; }
       setBusy(true);
       try {
-        const out = await api("/api/sparring/evaluate", {
-          method: "POST",
-          body: JSON.stringify({
-            course_id: course, session_id: sid, student_handle: "",
-            submission: (s.original + note).slice(0, MAX_SUBMISSION),
-            mode: mode, variant: variant,
-          }),
-        });
-        render(out, mode);
+        const out = await api("/api/nudge", { method: "POST", body: JSON.stringify(body) });
+        if (mode === "show_how") s.usedHelp = true;
+        if (mode === "explain_differently") s.explainCount += 1;
+        s.mode = mode;
+        render(out);
+        if (s.taskId) {
+          // anonymous radar ping: only worksheet, task, level and a random device id leave this device
+          api("/api/radar/ping", { method: "POST", body: JSON.stringify({ worksheet_id: sheetId, task_id: s.taskId, level: out.result.level, anon_device_id: deviceId() }) }).catch(() => {});
+        }
       } catch (e) {
-        showError("Nudge couldn't answer just now (" + e.message + "). Try again in a moment.");
+        showError(e.status === 428 ? e.message : "Nudge couldn't answer just now (" + e.message + "). Try again in a moment.");
       } finally {
         setBusy(false);
       }
     }
 
-    async function gotIt() {
+    function gotIt() {
       const solo = !s.usedHelp;
       if (solo) store("nudge_solved_solo", String(Number(store("nudge_solved_solo") || 0) + 1));
       renderSolved();
       $("done-title").textContent = solo ? "You got it yourself." : "You got it.";
       $("done-text").textContent = solo ? "After just one question. That one's yours." : "No answer handed over. That one's yours too.";
       show("done");
-      const topic = s.last && s.last.result && s.last.result.topic;
-      try {
-        await api("/api/sparring/resolved", { method: "POST", body: JSON.stringify({ course_id: course, session_id: sid, topic: topic || "", after_mode: s.mode }) });
-      } catch (e) { /* older backend without /resolved: counting stays local */ }
     }
 
     function reset() {
       $("question").value = "";
       $("history-list").textContent = ""; $("history").hidden = true;
-      s.last = null; s.usedHelp = false; s.explainCount = 0;
+      s.last = null; s.usedHelp = false; s.explainCount = 0; s.taskId = null;
       show("ask");
       $("question").focus();
+    }
+
+    async function reload(preferId) {
+      ({ sheets, sheetId, active: activeSeen } = await loadSheets(select, preferId));
+      renderExamples();
     }
 
     $("ask-btn").addEventListener("click", () => ask("ask"));
@@ -237,27 +218,20 @@
     $("got-it").addEventListener("click", gotIt);
     $("new-q").addEventListener("click", reset);
     $("again").addEventListener("click", reset);
-    select.addEventListener("change", () => { course = select.value; store("nudge_course", course); renderExamples(); reset(); });
+    select.addEventListener("change", () => { sheetId = select.value; renderExamples(); reset(); });
 
     renderSolved();
     runtime();
-    try {
-      ({ packs, course } = await loadPacks(select));
-      renderExamples();
-    } catch (e) {
-      showError("Can't load subjects. Is Nudge running on this computer?");
-    }
+    try { await reload(); } catch (e) { showError("Can't load worksheets. Is Nudge running on this computer?"); }
+    setInterval(async () => {
+      try {
+        const c = await api("/api/classroom");
+        if (c.active_worksheet_id && c.active_worksheet_id !== activeSeen) await reload(c.active_worksheet_id);
+      } catch (e) { /* keep current worksheet */ }
+    }, 3000);
   }
 
   /* ---------- teacher ---------- */
-  const TRAP_TEXT = {
-    cherry_picking: "Only using the evidence that fits",
-    correlation_vs_causation: "Mixing up “happens together” and “causes”",
-    unverified_assumption: "A step without evidence",
-    strawman: "Arguing against a weaker version",
-    false_dichotomy: "Seeing only two options",
-  };
-
   function bar(label, total, parts, max) {
     const row = el("div", "bar-row");
     const head = el("div", "bar-head");
@@ -277,68 +251,77 @@
 
   async function teacher() {
     const select = $("subject");
-    let course = null;
-    let timer = null;
+    let sheets = [];
+    let sheetId = null;
 
     async function renderJoin() {
-      $("qr").src = "/api/qr.svg?course=" + encodeURIComponent(course) + "&scale=8";
-      try {
-        const j = await api("/api/join?course=" + encodeURIComponent(course));
-        $("join-url").textContent = j.join_url;
-      } catch (e) { $("join-url").textContent = ""; }
+      $("qr").src = "/api/qr.svg?scale=8";
+      try { $("join-url").textContent = (await api("/api/join")).join_url.replace("/student.html", "/nudge/student.html"); } catch (e) { $("join-url").textContent = ""; }
     }
 
-    function renderTopics(stats) {
-      const box = $("topics");
-      box.textContent = "";
-      const topics = Array.isArray(stats.topic_counts) ? stats.topic_counts : [];
-      $("topics-legend").hidden = !topics.length;
-      if (!topics.length) {
-        box.appendChild(el("p", "empty", "No topics yet. They appear here as soon as students ask and the backend sends topic labels."));
-        return;
-      }
-      const sorted = topics.slice().sort((a, b) => (b.show_how + b.explain_differently) - (a.show_how + a.explain_differently) || b.asks - a.asks).slice(0, 6);
-      const max = Math.max(...sorted.map((t) => (t.asks || 0) + (t.show_how || 0) + (t.explain_differently || 0)), 1);
-      sorted.forEach((t) => {
-        const total = (t.asks || 0) + (t.show_how || 0) + (t.explain_differently || 0);
-        box.appendChild(bar(t.topic, total, [[t.asks || 0, "#2A4BD7"], [t.show_how || 0, "#8FA6F5"], [t.explain_differently || 0, "#1F2430"]], max));
-      });
-    }
-
-    function renderTraps(stats) {
-      const box = $("traps");
-      box.textContent = "";
-      const entries = Object.entries(stats.fallacy_counts || {}).filter(([k]) => TRAP_TEXT[k]).sort((a, b) => b[1] - a[1]);
-      if (!entries.length) { box.appendChild(el("p", "empty", "No thinking traps spotted yet.")); return; }
-      const max = Math.max(...entries.map((e) => e[1]), 1);
-      entries.forEach(([k, n]) => box.appendChild(bar(TRAP_TEXT[k], n, [[n, "#2A4BD7"]], max)));
+    function taskLabel(tid) {
+      const w = sheets.find((x) => x.worksheet_id === sheetId);
+      const t = w && w.tasks.find((x) => x.task_id === tid);
+      return t ? "Task " + t.number + " · " + (t.text.length > 48 ? t.text.slice(0, 48) + "…" : t.text) : tid;
     }
 
     async function poll() {
       try {
-        const st = await api("/api/hub/stats?course_id=" + encodeURIComponent(course));
-        const sc = st.status_counts || {};
-        $("s-active").textContent = st.active_students;
-        $("s-turns").textContent = st.total_turns;
-        $("s-blocked").textContent = sc.answer_fishing_blocked || 0;
-        $("s-unsupported").textContent = (sc.unsupported_leap || 0) + (sc.contradicts_source || 0);
-        renderTopics(st);
-        renderTraps(st);
-      } catch (e) { /* keep last numbers; runtime pill shows reachability */ }
+        const st = await api("/api/radar/" + encodeURIComponent(sheetId));
+        $("s-active").textContent = st.active_devices;
+        $("s-turns").textContent = st.tasks.reduce((n, t) => n + t.stuck, 0);
+        $("s-blocked").textContent = st.tasks.filter((t) => t.share >= 0.4).length;
+        $("s-unsupported").textContent = st.tasks.reduce((n, t) => n + t.l3, 0);
+        const box = $("topics");
+        box.textContent = "";
+        $("topics-legend").hidden = false;
+        const max = Math.max(st.class_size, 1);
+        st.tasks.forEach((t) => box.appendChild(bar(taskLabel(t.task_id), t.stuck + " / " + st.class_size, [[t.l1, "#2A4BD7"], [t.l2, "#8FA6F5"], [t.l3, "#1F2430"]], max)));
+        const alertBox = $("traps");
+        alertBox.textContent = "";
+        if (st.alert) {
+          alertBox.appendChild(el("p", "alert-hot", "PAUSE & RE-EXPLAIN AT BOARD: " + st.alert.stuck + " of " + st.alert.class_size + " students stuck on " + taskLabel(st.alert.task_id).split(" · ")[0]));
+        } else {
+          alertBox.appendChild(el("p", "empty", "No task needs a class-wide re-explanation right now."));
+        }
+        if (st.simulated) alertBox.appendChild(el("p", "small muted", "DEMO CLASS SIMULATION active · live phones are added on top"));
+      } catch (e) { /* keep last numbers */ }
     }
 
-    function start() {
-      if (timer) clearInterval(timer);
-      renderJoin();
+    async function load(preferId) {
+      ({ sheets, sheetId } = await loadSheets(select, preferId));
       poll();
-      timer = setInterval(poll, 4000);
     }
 
-    select.addEventListener("change", () => { course = select.value; store("nudge_course", course); start(); });
+    select.addEventListener("change", async () => {
+      sheetId = select.value;
+      try { await api("/api/classroom/active", { method: "POST", body: JSON.stringify({ worksheet_id: sheetId }) }); } catch (e) { /* ignore */ }
+      poll();
+    });
+    $("simulate").addEventListener("click", async () => { await api("/api/radar/simulate", { method: "POST", body: JSON.stringify({ worksheet_id: sheetId }) }); poll(); });
+    $("reset").addEventListener("click", async () => { await api("/api/radar/reset", { method: "POST", body: JSON.stringify({ worksheet_id: sheetId }) }); poll(); });
+    const drop = $("drop"), file = $("file");
+    async function upload(f) {
+      const fd = new FormData();
+      fd.append("file", f);
+      $("upload-msg").textContent = "Reading " + f.name + " on this laptop…";
+      const r = await fetch("/api/worksheets/upload", { method: "POST", body: fd });
+      let b = {}; try { b = await r.json(); } catch (e) { b = {}; }
+      if (!r.ok) { $("upload-msg").textContent = "Upload failed: " + (b.detail || r.status); return; }
+      $("upload-msg").textContent = "Split into " + b.worksheet.tasks.length + " tasks · now live for the class";
+      await load(b.active_worksheet_id);
+    }
+    drop.addEventListener("click", () => file.click());
+    file.addEventListener("change", (e) => { if (e.target.files[0]) upload(e.target.files[0]); });
+    ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+    ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+    drop.addEventListener("drop", (e) => { if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); });
+
     runtime();
     setInterval(runtime, 15000);
-    ({ course } = await loadPacks(select));
-    start();
+    renderJoin();
+    await load();
+    setInterval(poll, 2000);
   }
 
   if (page === "student") student();

@@ -22,26 +22,26 @@
 
   <div>
     <h1>Where your class got stuck</h1>
-    <p class="muted" style="margin: 6px 0 0">Topics, not people. No student text is stored. Updates every few seconds.</p>
+    <p class="muted" style="margin: 6px 0 0">Counters only: 0 names, 0 student text collected (DSGVO privacy by design). Updates every 2 seconds.</p>
   </div>
 
   <div class="grid">
     <div class="stat"><b id="s-active">–</b><span class="muted">students active now</span></div>
-    <div class="stat"><b id="s-turns">–</b><span class="muted">nudges given</span></div>
-    <div class="stat"><b id="s-blocked">–</b><span class="muted">times someone tried to get the answer</span></div>
+    <div class="stat"><b id="s-turns">–</b><span class="muted">times students asked for help</span></div>
+    <div class="stat"><b id="s-blocked">–</b><span class="muted">tasks to re-explain at the board</span></div>
   </div>
 
   <div class="layout">
     <div class="main">
       <section class="card" aria-labelledby="topics-title">
-        <h2 id="topics-title">Most confusing topics</h2>
-        <div class="legend" id="topics-legend" hidden><span><i style="background:#2A4BD7"></i>asked</span><span><i style="background:#8FA6F5"></i>needed “show me how”</span><span><i style="background:#1F2430"></i>needed it explained again</span></div>
+        <h2 id="topics-title">Where the class is stuck, per task</h2>
+        <div class="legend" id="topics-legend" hidden><span><i style="background:#2A4BD7"></i>asked (level 1)</span><span><i style="background:#8FA6F5"></i>“show me how” (level 2)</span><span><i style="background:#1F2430"></i>explained again (level 3)</span></div>
         <div class="bars" id="topics"></div>
       </section>
       <section class="card" aria-labelledby="traps-title">
-        <h2 id="traps-title">Thinking traps in your class</h2>
-        <p class="small muted" style="margin:0">How often Nudge spotted each reasoning gap. Students never see these labels.</p>
-        <div class="bars" id="traps"></div>
+        <h2 id="traps-title">Class alert</h2>
+        <div id="traps"></div>
+        <div class="row"><button class="btn" id="simulate" type="button">Simulate 28-student class</button><button class="btn quiet" id="reset" type="button">Reset</button></div>
       </section>
     </div>
     <aside class="side">
@@ -51,8 +51,11 @@
         <p class="url" id="join-url"></p>
       </section>
       <section class="card">
-        <h2>Not backed by your material</h2>
-        <p class="muted small" style="margin:0">Arguments that went beyond or against the sources.</p>
+        <h2>Worksheet</h2>
+        <div class="drop" id="drop" tabindex="0">Drop a worksheet PDF here<br><span class="small muted">or click · splits into Task 1…N</span></div>
+        <input type="file" id="file" accept="application/pdf,.pdf,.txt,text/plain" hidden>
+        <p class="small muted" id="upload-msg"></p>
+        <p class="muted small" style="margin:12px 0 0">Students on a worked twin example (level 3)</p>
         <b id="s-unsupported" style="font-size: 34px; color: #2A4BD7">–</b>
       </section>
     </aside>
