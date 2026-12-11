@@ -4,14 +4,14 @@
 base:
   task: question-answering
   student_model_name: Qwen3.5-4B
-  teacher_model_name: zai.glm-5.3-low-thinking
+  teacher_model_name: openai.gpt-oss-120b-thinking
   enable_thinking: false
   variable_system_prompt: false
   random_seed: 123
   llm_num_parallel_requests: 4
 
 evaluation:
-  llm_as_a_judge_model_name: zai.glm-5.3-low-thinking
+  llm_as_a_judge_model_name: openai.gpt-oss-120b-thinking
 
 tuning:
   lora_r: 64
