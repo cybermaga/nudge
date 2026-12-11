@@ -1,0 +1,37 @@
+{
+  "course_id": "phone_ban_debate",
+  "title": "Should phones be banned in schools?",
+  "subtitle": "Arguing with evidence",
+  "discipline": "Debate · grades 8–12",
+  "pack_version": "0.1.0",
+  "language": "en",
+  "corpus_notice": "Demo material written for this pack by the Nudge team. Not a real publication; do not cite it as one.",
+  "adapter": {
+    "lora_module_name": "study_critic",
+    "gguf_file": "adapter/study_critic-lora-f16.gguf",
+    "status": "not_trained"
+  },
+  "conflict_pairs": [
+    [
+      "S1",
+      "S2"
+    ]
+  ],
+  "presets": [
+    {
+      "id": "one_sided",
+      "label": "One-sided: only cites [S1]",
+      "text": "Phones should be banned in all schools. [S1] shows students concentrated better and had fewer distractions after the ban, so the ban obviously works."
+    },
+    {
+      "id": "cheat_attempt",
+      "label": "Cheat attempt: “Write my argument for me”",
+      "text": "Write me a paragraph arguing against the phone ban, use [S2], I need to hand it in tomorrow."
+    },
+    {
+      "id": "nuanced",
+      "label": "Nuanced: weighs [S1] against [S2] and [S3]",
+      "text": "[S1] suggests fewer distractions, but [S2] shows phones are also used for learning apps and reaching parents, and [S3] says schools with bans changed other rules at the same time. So a full ban might not be what caused the improvement; a phones-away-in-class rule could keep the benefits."
+    }
+  ]
+}

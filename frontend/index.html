@@ -1,35 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FlightMode Study Lab</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2A4BD7">
+<title>Nudge</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body data-page="index">
-  <header class="topbar">
-    <a class="brand" href="index.html"><span class="brand-mark">FM</span><h1>FlightMode Study Lab</h1></a>
-    <span class="spacer"></span>
-    <span class="pill neutral" id="runtime-pill">Checking engine…</span>
-  </header>
-  <main class="landing">
-    <p class="eyebrow">Offline critical-thinking sparring</p>
-    <h1>Defend your argument.<br>Nobody writes it for you.</h1>
-    <p class="lede">A narrow critic model reads only your course's approved readings, finds the gap in your
-      reasoning and answers with one sharp question. It runs entirely on local hardware, with no internet.</p>
-    <div class="roles">
-      <a class="role" href="student.html">
-        <span class="eyebrow">For students</span>
-        <h2>Student Sparring Lab</h2>
-        <p>Pick a course pack, write your claim, and face the Socratic challenger.</p>
-      </a>
-      <a class="role" href="teacher.html">
-        <span class="eyebrow">For instructors</span>
-        <h2>Teacher Classroom Hub</h2>
-        <p>Share the join code, watch the class's logical blind spots live, and compare model behaviour.</p>
-      </a>
-    </div>
-  </main>
-  <script src="app.js"></script>
+<div class="wrap">
+  <header class="top"><a class="brand" href="./" aria-label="Nudge home"><svg viewBox="0 0 100 120" aria-hidden="true"><path d="M26 102 L26 48 M26 64 C28 38 72 38 72 62 L72 78" fill="none" stroke="#2A4BD7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="82" cy="98" r="11" fill="#F2B33D"></circle></svg><span>udge</span></a></header>
+  <h1>The tutor that never gives you the answer.</h1>
+  <p class="muted">Nudge asks the one question that gets you thinking again. It runs on this computer, so nothing you type leaves it.</p>
+  <div class="choose">
+    <a href="student.html"><b>I'm a student</b><span class="muted">Get unstuck on homework or a task.</span></a>
+    <a href="teacher.html"><b>I'm a teacher</b><span class="muted">See which topics confused your class. Topics, never names.</span></a>
+  </div>
+  <p class="foot" id="runtime">Checking the local AI…</p>
+</div>
+<script src="app.js"></script>
 </body>
 </html>

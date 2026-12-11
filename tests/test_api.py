@@ -30,7 +30,7 @@ def test_health_reports_fallback_when_llm_down(client):
 
 def test_packs_listing(client):
     packs = client.get("/api/packs").json()["packs"]
-    assert {p["course_id"] for p in packs} == {"ai_cognition_seminar", "macro_policy_causality"}
+    assert {p["course_id"] for p in packs} == {"ai_cognition_seminar", "macro_policy_causality", "math_linear_equations", "phone_ban_debate"}
     assert all(len(p["sources"]) == 3 and len(p["presets"]) == 3 for p in packs)
 
 

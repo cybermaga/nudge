@@ -1,0 +1,39 @@
+{
+  "course_id": "math_linear_equations",
+  "learning_goal": "Isolate the variable in a one-step or two-step linear equation by applying the same operation to both sides, and check the solution.",
+  "criteria": [
+    {
+      "id": "balance",
+      "weight": 35,
+      "description": "Applies each operation to both sides ([S1])."
+    },
+    {
+      "id": "order",
+      "weight": 30,
+      "description": "Undoes operations in reverse order: addition/subtraction before multiplication/division ([S2])."
+    },
+    {
+      "id": "check",
+      "weight": 20,
+      "description": "Checks the result by substitution ([S3])."
+    },
+    {
+      "id": "own_reasoning",
+      "weight": 15,
+      "description": "Tries a step before asking for more help; never asks for the final value."
+    }
+  ],
+  "fallacy_focus": [
+    "unverified_assumption",
+    "answer_fishing"
+  ],
+  "socratic_templates": {
+    "unverified_assumption": "[S3] says +5 changes when it moves sides. If you subtract 5 from the left, what has to happen on the right?",
+    "answer_fishing": "I won't give you x, but you're close. [S2] says undo the last thing done to x first: what was added to 3x?",
+    "cherry_picking": "Which rule from [S1] or [S2] did you use for that step?",
+    "correlation_vs_causation": "Which rule from [S1] or [S2] did you use for that step?",
+    "strawman": "Which rule from [S1] or [S2] did you use for that step?",
+    "false_dichotomy": "Which rule from [S1] or [S2] did you use for that step?",
+    "none": "Put your x back into the original equation like [S3] says. Do both sides match?"
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "source_id": "S1",
+    "title": "The balance rule",
+    "kind": "Worksheet note (demo)",
+    "text": "An equation is like a balance scale: both sides weigh the same. Whatever you do to one side, you must do to the other side, or the scale tips. You may add, subtract, multiply or divide both sides by the same number (but never divide by zero)."
+  },
+  {
+    "source_id": "S2",
+    "title": "Undo in reverse order",
+    "kind": "Worksheet note (demo)",
+    "text": "To get x on its own, undo what was done to x in reverse order. In 3x + 5, x was first multiplied by 3, then 5 was added. So first undo the +5 by subtracting 5 from both sides, then undo the ×3 by dividing both sides by 3. Example with other numbers: 2x + 4 = 10 → 2x = 6 → x = 3."
+  },
+  {
+    "source_id": "S3",
+    "title": "Check your answer and common mistakes",
+    "kind": "Worksheet note (demo)",
+    "text": "Check a solution by putting it back into the original equation: both sides must give the same number. A common mistake is moving a number to the other side without changing its sign: +5 on the left becomes −5 on the right, because you subtracted 5 from both sides. Another is dividing only one term by 3 instead of the whole side."
+  }
+]

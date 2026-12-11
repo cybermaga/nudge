@@ -29,7 +29,7 @@ def good_output(**over):
 # ---------- packs ----------
 
 def test_two_packs_load_with_three_sources_each():
-    assert set(REG.ids()) == {AI, MACRO}
+    assert set(REG.ids()) == {AI, MACRO, "math_linear_equations", "phone_ban_debate"}
     for p in REG.all():
         assert p.source_ids == frozenset({"S1", "S2", "S3"})
         assert len(p.meta["presets"]) == 3

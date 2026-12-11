@@ -1,87 +1,65 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Student Sparring Lab</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2A4BD7">
+<title>Nudge · Student</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body data-page="student">
-  <header class="topbar">
-    <a class="brand" href="index.html"><span class="brand-mark">FM</span><h1>Student Sparring Lab</h1></a>
-    <span class="spacer"></span>
-    <span class="pill neutral" id="runtime-pill">Checking engine…</span>
-    <span class="pill ok">Answer-Leak Guard: ACTIVE</span>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Nudge home"><svg viewBox="0 0 100 120" aria-hidden="true"><path d="M26 102 L26 48 M26 64 C28 38 72 38 72 62 L72 78" fill="none" stroke="#2A4BD7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="82" cy="98" r="11" fill="#F2B33D"></circle></svg><span>udge</span></a>
+    <div class="top-right">
+      <label class="small muted" for="subject" hidden>Subject</label>
+      <select id="subject" class="subject" aria-label="Subject"></select>
+      <span class="pill gold" id="solved" title="Times you got it after just a question">★ <span id="solved-n">0</span> on your own</span>
+    </div>
   </header>
 
-  <main class="lab">
-    <!-- Left: bounded course vault -->
-    <section class="panel vault stack" aria-label="Course vault">
-      <header><h2>Bounded Course Vault</h2><span class="eyebrow">Pack</span></header>
-      <label class="field"><span class="eyebrow">Course cartridge</span>
-        <select id="course-select"></select>
-      </label>
-      <span class="scope-badge">AIR-GAPPED CORPUS: ONLY APPROVED COURSE READINGS</span>
-      <div id="sources" class="stack"></div>
-      <p class="notice" id="corpus-notice"></p>
-    </section>
+  <section class="card" id="ask-card" aria-labelledby="ask-title">
+    <h1 id="ask-title">What are you stuck on?</h1>
+    <label for="question" class="small muted">Type your task, your attempt, or your argument. Nudge won't give you the answer.</label>
+    <textarea id="question" maxlength="2000" placeholder="e.g. I don't get how to get x alone in 3x + 5 = 20"></textarea>
+    <div class="chips" id="examples" aria-label="Examples"></div>
+    <div class="row"><button class="btn" id="ask-btn" type="button">Ask Nudge</button></div>
+  </section>
 
-    <!-- Center: argument editor -->
-    <section class="panel stack" aria-label="Argument editor">
-      <header><h2>Thesis &amp; Argument Editor</h2><span class="eyebrow" id="course-goal-label">Your claim</span></header>
-      <p class="meta-line" id="course-goal"></p>
-      <label class="field"><span class="eyebrow">Name or handle (optional)</span>
-        <input type="text" id="handle" maxlength="40" placeholder="e.g. Ana">
-      </label>
-      <label class="field"><span class="eyebrow">Your argument: cite readings as [S1], [S2], [S3]</span>
-        <textarea id="submission" maxlength="4000" placeholder="State your claim and the evidence for it…"></textarea>
-      </label>
-      <button class="btn block" id="submit-btn">Challenge my argument</button>
-      <div>
-        <p class="eyebrow">One-click demo presets</p>
-        <div class="presets" id="presets"></div>
-      </div>
-      <div>
-        <p class="eyebrow">Your recent turns in this course</p>
-        <ul class="history" id="history"></ul>
-      </div>
-    </section>
+  <div class="thinking" id="thinking" hidden role="status">
+    <svg width="72" height="28" viewBox="0 0 72 28" aria-hidden="true"><path d="M4 16 C12 4 18 24 28 14 S44 4 52 14 S64 22 68 10" fill="none" stroke="#2A4BD7" stroke-width="3" stroke-linecap="round"></path></svg>
+    <span>Nudge is thinking…</span>
+  </div>
 
-    <!-- Right: diagnostics -->
-    <section class="panel diagnostics stack" aria-label="Socratic challenger" id="diagnostics">
-      <header><h2>Socratic Challenger</h2><span class="eyebrow">Diagnostics</span></header>
-      <div id="result-empty" class="empty">Submit an argument to receive a critique and one counter-question.</div>
-      <div id="result" class="stack" hidden>
-        <div id="fallback-banner" class="banner" hidden>OFFLINE FALLBACK (LLM SERVER NOT RUNNING): rule-based critic, not a model answer.</div>
-        <div class="diag-row">
-          <span class="pill" id="status-pill"></span>
-          <span class="tag" id="fallacy-tag"></span>
-        </div>
-        <div>
-          <p class="eyebrow">Sources the critic relied on</p>
-          <div class="diag-row" id="cited"></div>
-        </div>
-        <div>
-          <div class="meter-label"><span>Defense Readiness</span><span id="score-label">0%</span></div>
-          <div class="meter" id="meter"><i></i></div>
-        </div>
-        <div>
-          <p class="eyebrow">Critique</p>
-          <p class="critique" id="critique"></p>
-        </div>
-        <div>
-          <p class="eyebrow">Counter-question</p>
-          <div class="question" id="question"></div>
-          <p class="nocopy">⊘ Copy-Paste Disabled by Design — Defend in Your Own Words</p>
-        </div>
-        <details>
-          <summary class="eyebrow">Guard log</summary>
-          <ul class="guard-log" id="guard-log"></ul>
-        </details>
-        <p class="meta-line" id="result-meta"></p>
-      </div>
-    </section>
-  </main>
-  <script src="app.js"></script>
+  <section class="card tint" id="nudge-card" hidden aria-live="polite">
+    <div class="row" style="justify-content: space-between">
+      <span class="label">Nudge</span>
+      <span class="steps" id="steps" aria-label="How much help so far"></span>
+    </div>
+    <p class="nudge-x" id="explanation" hidden></p>
+    <p class="nudge-q" id="nudge-q"></p>
+    <p class="note" id="teacher-hint" hidden>Still fuzzy? That's normal for this one. Want to ask your teacher about it too?</p>
+    <div class="sources" id="sources"></div>
+    <div class="row">
+      <button class="btn gold" id="got-it" type="button">Got it ★</button>
+      <button class="btn ghost" id="more-help" type="button">Show me how</button>
+      <button class="btn quiet" id="new-q" type="button">Ask something else</button>
+    </div>
+  </section>
+
+  <section class="card done" id="done-card" hidden aria-live="polite">
+    <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="#F2B33D"></path></svg>
+    <h1 id="done-title">You got it yourself.</h1>
+    <p class="muted" id="done-text">No answer handed over. That one's yours.</p>
+    <button class="btn" id="again" type="button">Next question</button>
+  </section>
+
+  <p class="error" id="error" hidden role="alert"></p>
+
+  <details class="history" id="history" hidden><summary>Earlier nudges</summary><ol id="history-list"></ol></details>
+
+  <p class="foot">Private: runs on this computer. Your teacher sees topics, never what you type.<br><span id="runtime"></span></p>
+</div>
+<script src="app.js"></script>
 </body>
 </html>

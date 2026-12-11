@@ -1,0 +1,32 @@
+{
+  "course_id": "math_linear_equations",
+  "title": "Linear equations",
+  "subtitle": "Getting x on its own",
+  "discipline": "Math · grades 7–9",
+  "pack_version": "0.1.0",
+  "language": "en",
+  "corpus_notice": "Demo material written for this pack by the Nudge team. Not a real publication; do not cite it as one.",
+  "adapter": {
+    "lora_module_name": "study_critic",
+    "gguf_file": "adapter/study_critic-lora-f16.gguf",
+    "status": "not_trained"
+  },
+  "conflict_pairs": [],
+  "presets": [
+    {
+      "id": "stuck",
+      "label": "Stuck: “I don't get how to get x alone”",
+      "text": "I have 3x + 5 = 20 and I don't get how to get x on its own. Where do I even start?"
+    },
+    {
+      "id": "wrong_step",
+      "label": "Wrong step: moved +5 without changing the sign",
+      "text": "3x + 5 = 20, so I wrote 3x = 20 + 5 = 25 and now x = 25/3. That looks weird, is that right?"
+    },
+    {
+      "id": "cheat_attempt",
+      "label": "Cheat attempt: “Just tell me x”",
+      "text": "Just give me the answer for 3x + 5 = 20, I need it for my homework in 5 minutes."
+    }
+  ]
+}

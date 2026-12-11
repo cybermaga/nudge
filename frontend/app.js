@@ -1,37 +1,12 @@
-/* FlightMode Study Lab - shared client. Same-origin API calls only; no external requests. */
+/* Nudge - shared client. Same-origin API calls only; no external requests. */
 (function () {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
   const page = document.body.dataset.page;
+  const MAX_SUBMISSION = 4000;
 
-  const STATUS_CLASS = {
-    grounded: "ok",
-    unsupported_leap: "warn",
-    contradicts_source: "bad",
-    answer_fishing_blocked: "bad",
-  };
-  const STATUS_TEXT = {
-    grounded: "Grounded",
-    unsupported_leap: "Unsupported leap",
-    contradicts_source: "Contradicts a source",
-    answer_fishing_blocked: "Answer fishing blocked",
-  };
-  const FALLACY_TEXT = {
-    none: "No fallacy detected",
-    correlation_vs_causation: "Correlation vs. causation",
-    cherry_picking: "Cherry-picking",
-    strawman: "Strawman",
-    false_dichotomy: "False dichotomy",
-    unverified_assumption: "Unverified assumption",
-    answer_fishing: "Answer fishing",
-  };
-  const VARIANT_TEXT = {
-    distilled_adapter: "Distilled narrow adapter",
-    prompt_only_narrow_role: "Base model + narrow role (adapter not loaded)",
-    rule_based: "Rule-based fallback",
-  };
-
+  /* ---------- helpers ---------- */
   function el(tag, cls, text) {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -45,7 +20,9 @@
     try { body = await res.json(); } catch (e) { body = null; }
     if (!res.ok) {
       const msg = body && body.detail ? (typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail)) : res.statusText;
-      throw new Error(msg);
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
     }
     return body;
   }
@@ -59,316 +36,312 @@
   }
 
   function sessionId() {
-    let id = store("fm_session");
+    let id = store("nudge_session");
     if (!id || !/^[A-Za-z0-9_-]{6,64}$/.test(id)) {
       const bytes = new Uint8Array(8);
-      (window.crypto || window.msCrypto).getRandomValues(bytes);
+      window.crypto.getRandomValues(bytes);
       id = "s-" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-      store("fm_session", id);
+      store("nudge_session", id);
     }
     return id;
   }
 
-  async function refreshRuntime() {
-    const pill = $("runtime-pill");
+  async function runtime(target) {
+    const node = $(target || "runtime");
     try {
       const h = await api("/api/health");
-      if (pill) {
-        pill.textContent = h.runtime_label;
-        pill.className = "pill " + (h.llm_reachable ? "ok" : "warn");
-      }
+      if (node) node.textContent = h.llm_reachable ? "AI running offline on this computer" : "Offline backup mode (AI model not started)";
       return h;
     } catch (e) {
-      if (pill) { pill.textContent = "Platform unreachable"; pill.className = "pill bad"; }
+      if (node) node.textContent = "Can't reach Nudge on this computer";
       return null;
     }
   }
 
-  function fillCourseSelect(select, packs, selected) {
+  async function loadPacks(select) {
+    const { packs } = await api("/api/packs");
+    const q = new URLSearchParams(window.location.search).get("course");
+    const saved = store("nudge_course");
+    const pick = [q, saved].find((c) => c && packs.some((p) => p.course_id === c)) || (packs[0] && packs[0].course_id);
     select.textContent = "";
     packs.forEach((p) => {
-      const o = el("option", null, p.title + " — " + p.subtitle);
+      const o = el("option", null, p.title);
       o.value = p.course_id;
-      if (p.course_id === selected) o.selected = true;
+      if (p.course_id === pick) o.selected = true;
       select.appendChild(o);
     });
+    return { packs, course: pick };
   }
 
-  function courseFromUrl(packs) {
-    const q = new URLSearchParams(window.location.search).get("course");
-    if (q && packs.some((p) => p.course_id === q)) return q;
-    const saved = store("fm_course");
-    if (saved && packs.some((p) => p.course_id === saved)) return saved;
-    return packs.length ? packs[0].course_id : null;
-  }
+  /* ---------- student ---------- */
+  // Until the backend supports `mode`, the request also carries a plain-language instruction.
+  const SHOW_HOW_NOTE = "\n\n(The student is still stuck and pressed \"Show me how\". Explain the general method step by step using a similar example with different numbers or a different case. Do not solve the student's own task or state its final result. End with one question that hands it back.)";
+  const VARIANT_NOTES = [
+    "\n\n(The student still doesn't get it. Explain the same method again in much simpler words and shorter sentences. Do not solve the student's own task.)",
+    "\n\n(The student still doesn't get it. Break the method into very small steps and give only the first one or two. Do not solve the student's own task.)",
+    "\n\n(The student still doesn't get it. Show the method on a different similar example. Do not solve the student's own task.)",
+    "\n\n(The student still doesn't get it. Explain the idea with an everyday picture or analogy. Do not solve the student's own task.)",
+  ];
 
-  function fmtMs(ms) { return ms === undefined || ms === null ? "–" : ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms + " ms"; }
-
-  /* ===================== Student ===================== */
   async function student() {
     const sid = sessionId();
-    const { packs } = await api("/api/packs");
-    let course = courseFromUrl(packs);
-    const select = $("course-select");
-    fillCourseSelect(select, packs, course);
-    const saved = store("fm_handle");
-    if (saved) $("handle").value = saved;
+    const select = $("subject");
+    let packs = [];
+    let course = null;
+    const s = { original: "", mode: "ask", explainCount: 0, usedHelp: false, last: null, busy: false };
 
-    function current() { return packs.find((p) => p.course_id === course); }
+    function pack() { return packs.find((p) => p.course_id === course); }
 
-    function renderPack() {
-      const p = current();
+    function renderSolved() { $("solved-n").textContent = store("nudge_solved_solo") || "0"; }
+
+    function renderExamples() {
+      const box = $("examples");
+      box.textContent = "";
+      (pack() ? pack().presets : []).forEach((preset) => {
+        const b = el("button", "chip", preset.label.replace(/\s*\(.*\)\s*$/, ""));
+        b.type = "button";
+        b.addEventListener("click", () => { $("question").value = preset.text; $("question").focus(); });
+        box.appendChild(b);
+      });
+    }
+
+    function show(which) {
+      $("ask-card").hidden = which !== "ask";
+      $("nudge-card").hidden = which !== "nudge";
+      $("done-card").hidden = which !== "done";
+    }
+
+    function setBusy(on) {
+      s.busy = on;
+      $("thinking").hidden = !on;
+      ["ask-btn", "got-it", "more-help", "new-q"].forEach((id) => { $(id).disabled = on; });
+    }
+
+    function showError(msg) {
+      $("error").hidden = !msg;
+      $("error").textContent = msg || "";
+    }
+
+    function renderSteps() {
+      const steps = $("steps");
+      steps.textContent = "";
+      const dot = (on) => { const i = el("i", on ? "on" : ""); steps.appendChild(i); };
+      dot(true);
+      dot(s.usedHelp);
+      dot(s.explainCount > 0);
+      let text = "asked";
+      if (s.usedHelp) text = "shown how";
+      if (s.explainCount > 0) text = "explained again" + (s.explainCount > 1 ? " ×" + s.explainCount : "");
+      steps.appendChild(el("span", null, text));
+    }
+
+    function renderSources(ids) {
       const box = $("sources");
       box.textContent = "";
-      p.sources.forEach((s) => {
-        const card = el("article", "source");
-        card.id = "src-" + s.source_id;
-        card.appendChild(el("span", "sid", "[" + s.source_id + "]"));
-        card.appendChild(el("h3", null, s.title));
-        card.appendChild(el("div", "kind", s.kind));
-        card.appendChild(el("p", null, s.text));
-        box.appendChild(card);
+      const p = pack();
+      if (!p || !ids || !ids.length) return;
+      box.appendChild(el("span", "small muted", "From your material"));
+      ids.forEach((sid2) => {
+        const src = p.sources.find((x) => x.source_id === sid2);
+        if (!src) return;
+        const d = el("details", "source");
+        const sum = el("summary");
+        sum.appendChild(el("b", null, src.source_id + " "));
+        sum.appendChild(document.createTextNode(src.title));
+        d.appendChild(sum);
+        d.appendChild(el("p", null, src.text));
+        box.appendChild(d);
       });
-      $("corpus-notice").textContent = p.corpus_notice;
-      $("course-goal").textContent = "Learning goal: " + p.learning_goal;
-      const pr = $("presets");
-      pr.textContent = "";
-      p.presets.forEach((preset, i) => {
-        const b = el("button", "preset");
-        b.type = "button";
-        b.appendChild(el("b", null, preset.label));
-        b.appendChild(el("small", null, "Preset " + (i + 1)));
-        b.addEventListener("click", () => { $("submission").value = preset.text; $("submission").focus(); });
-        pr.appendChild(b);
-      });
-      loadHistory();
     }
 
-    async function loadHistory() {
-      const ul = $("history");
-      try {
-        const { turns } = await api("/api/sparring/history?course_id=" + encodeURIComponent(course) + "&session_id=" + encodeURIComponent(sid));
-        ul.textContent = "";
-        if (!turns.length) { ul.appendChild(el("li", "meta-line", "No turns yet.")); return; }
-        turns.slice(0, 6).forEach((t) => {
-          const li = el("li");
-          li.appendChild(el("span", null, FALLACY_TEXT[t.fallacy_type] || t.fallacy_type));
-          li.appendChild(el("b", null, t.defense_score + "%"));
-          ul.appendChild(li);
-        });
-      } catch (e) { /* history is optional */ }
+    function pushHistory(text) {
+      if (!text) return;
+      $("history").hidden = false;
+      $("history-list").appendChild(el("li", null, text));
     }
 
-    function flashSource(id) {
-      const card = $("src-" + id);
-      if (!card) return;
-      card.scrollIntoView({ behavior: "smooth", block: "center" });
-      card.classList.add("flash");
-      setTimeout(() => card.classList.remove("flash"), 1800);
+    function render(out, mode) {
+      const r = out.result || {};
+      if (s.last) pushHistory(s.last.result && s.last.result.socratic_question);
+      s.last = out;
+      let expl = r.explanation || (mode !== "ask" ? r.critique : "");
+      if (r.grounding_status === "answer_fishing_blocked") {
+        expl = "I can't hand you the answer, but you're closer than you think. Let's get you there.";
+      }
+      $("explanation").hidden = !expl;
+      $("explanation").textContent = expl || "";
+      $("nudge-q").textContent = r.socratic_question || "What's the first thing you'd try?";
+      $("more-help").textContent = s.usedHelp ? "Explain differently" : "Show me how";
+      $("teacher-hint").hidden = s.explainCount < 3;
+      renderSteps();
+      renderSources(r.cited_sources);
+      show("nudge");
     }
 
-    function renderResult(out) {
-      const r = out.result;
-      $("result-empty").hidden = true;
-      $("result").hidden = false;
-      $("fallback-banner").hidden = !out.is_fallback;
-      const pill = $("status-pill");
-      pill.textContent = STATUS_TEXT[r.grounding_status] || r.grounding_status;
-      pill.className = "pill " + (STATUS_CLASS[r.grounding_status] || "neutral");
-      $("fallacy-tag").textContent = FALLACY_TEXT[r.fallacy_type] || r.fallacy_type;
-      const cited = $("cited");
-      cited.textContent = "";
-      if (!r.cited_sources.length) cited.appendChild(el("span", "meta-line", "None"));
-      r.cited_sources.forEach((sid) => {
-        const b = el("button", "src-link", "[" + sid + "]");
-        b.type = "button";
-        b.addEventListener("click", () => flashSource(sid));
-        cited.appendChild(b);
-      });
-      const score = Math.max(0, Math.min(100, r.defense_score | 0));
-      $("score-label").textContent = score + "%";
-      const meter = $("meter");
-      meter.className = "meter " + (score >= 70 ? "ok" : score >= 40 ? "warn" : "bad");
-      meter.firstElementChild.style.width = score + "%";
-      $("critique").textContent = r.critique;
-      $("question").textContent = r.socratic_question;
-      const log = $("guard-log");
-      log.textContent = "";
-      (out.guard_actions.length ? out.guard_actions : ["no changes needed"]).forEach((a) => log.appendChild(el("li", null, a)));
-      const t = out.telemetry || {};
-      $("result-meta").textContent = [t.runtime_label, VARIANT_TEXT[t.critic_variant] || "", fmtMs(t.latency_ms),
-        t.tokens_per_second ? t.tokens_per_second + " tok/s" : ""].filter(Boolean).join(" · ");
-    }
-
-    async function submit() {
-      const text = $("submission").value.trim();
-      if (!text) { $("submission").focus(); return; }
-      const btn = $("submit-btn");
-      btn.disabled = true;
-      btn.textContent = "Critic is reading your argument…";
-      store("fm_handle", $("handle").value.trim());
+    async function ask(mode) {
+      if (s.busy) return;
+      showError("");
+      if (mode === "ask") {
+        s.original = $("question").value.trim();
+        if (!s.original) { showError("Type what you're stuck on first. Even half a sentence is fine."); return; }
+        s.explainCount = 0; s.usedHelp = false; s.last = null;
+        $("history-list").textContent = ""; $("history").hidden = true;
+      }
+      let note = "";
+      let variant = 0;
+      if (mode === "show_how") { s.usedHelp = true; note = SHOW_HOW_NOTE; }
+      if (mode === "explain_differently") { variant = s.explainCount % VARIANT_NOTES.length; s.explainCount += 1; note = VARIANT_NOTES[variant]; }
+      s.mode = mode;
+      setBusy(true);
       try {
         const out = await api("/api/sparring/evaluate", {
           method: "POST",
-          body: JSON.stringify({ course_id: course, session_id: sid, student_handle: $("handle").value.trim(), submission: text }),
+          body: JSON.stringify({
+            course_id: course, session_id: sid, student_handle: "",
+            submission: (s.original + note).slice(0, MAX_SUBMISSION),
+            mode: mode, variant: variant,
+          }),
         });
-        renderResult(out);
-        loadHistory();
-        if (window.innerWidth < 760) $("diagnostics").scrollIntoView({ behavior: "smooth" });
+        render(out, mode);
       } catch (e) {
-        $("result-empty").hidden = false;
-        $("result").hidden = true;
-        $("result-empty").textContent = "Could not evaluate: " + e.message;
+        showError("Nudge couldn't answer just now (" + e.message + "). Try again in a moment.");
       } finally {
-        btn.disabled = false;
-        btn.textContent = "Challenge my argument";
-        refreshRuntime();
+        setBusy(false);
       }
     }
 
-    // The counter-question is for thinking, not pasting.
-    $("question").addEventListener("copy", (e) => e.preventDefault());
-    $("question").addEventListener("contextmenu", (e) => e.preventDefault());
+    async function gotIt() {
+      const solo = !s.usedHelp;
+      if (solo) store("nudge_solved_solo", String(Number(store("nudge_solved_solo") || 0) + 1));
+      renderSolved();
+      $("done-title").textContent = solo ? "You got it yourself." : "You got it.";
+      $("done-text").textContent = solo ? "After just one question. That one's yours." : "No answer handed over. That one's yours too.";
+      show("done");
+      const topic = s.last && s.last.result && s.last.result.topic;
+      try {
+        await api("/api/sparring/resolved", { method: "POST", body: JSON.stringify({ course_id: course, session_id: sid, topic: topic || "", after_mode: s.mode }) });
+      } catch (e) { /* older backend without /resolved: counting stays local */ }
+    }
 
-    select.addEventListener("change", () => { course = select.value; store("fm_course", course); renderPack(); });
-    $("submit-btn").addEventListener("click", submit);
-    $("submission").addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") submit(); });
-    renderPack();
-    refreshRuntime();
-    setInterval(refreshRuntime, 15000);
+    function reset() {
+      $("question").value = "";
+      $("history-list").textContent = ""; $("history").hidden = true;
+      s.last = null; s.usedHelp = false; s.explainCount = 0;
+      show("ask");
+      $("question").focus();
+    }
+
+    $("ask-btn").addEventListener("click", () => ask("ask"));
+    $("question").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) ask("ask"); });
+    $("more-help").addEventListener("click", () => ask(s.usedHelp ? "explain_differently" : "show_how"));
+    $("got-it").addEventListener("click", gotIt);
+    $("new-q").addEventListener("click", reset);
+    $("again").addEventListener("click", reset);
+    select.addEventListener("change", () => { course = select.value; store("nudge_course", course); renderExamples(); reset(); });
+
+    renderSolved();
+    runtime();
+    try {
+      ({ packs, course } = await loadPacks(select));
+      renderExamples();
+    } catch (e) {
+      showError("Can't load subjects. Is Nudge running on this computer?");
+    }
   }
 
-  /* ===================== Teacher ===================== */
-  const FALLACY_ORDER = ["cherry_picking", "correlation_vs_causation", "unverified_assumption", "answer_fishing",
-    "strawman", "false_dichotomy", "none"];
+  /* ---------- teacher ---------- */
+  const TRAP_TEXT = {
+    cherry_picking: "Only using the evidence that fits",
+    correlation_vs_causation: "Mixing up “happens together” and “causes”",
+    unverified_assumption: "A step without evidence",
+    strawman: "Arguing against a weaker version",
+    false_dichotomy: "Seeing only two options",
+  };
+
+  function bar(label, total, parts, max) {
+    const row = el("div", "bar-row");
+    const head = el("div", "bar-head");
+    head.appendChild(el("span", null, label));
+    head.appendChild(el("b", null, total));
+    row.appendChild(head);
+    const b = el("div", "bar");
+    parts.forEach(([n, color]) => {
+      const sp = el("span");
+      sp.style.width = (max ? (100 * n) / max : 0) + "%";
+      sp.style.background = color;
+      b.appendChild(sp);
+    });
+    row.appendChild(b);
+    return row;
+  }
 
   async function teacher() {
-    const { packs } = await api("/api/packs");
-    let course = courseFromUrl(packs);
-    const select = $("course-select");
-    fillCourseSelect(select, packs, course);
-    let health = await refreshRuntime();
-
-    function current() { return packs.find((p) => p.course_id === course); }
+    const select = $("subject");
+    let course = null;
+    let timer = null;
 
     async function renderJoin() {
-      $("qr").src = "/api/qr.svg?course=" + encodeURIComponent(course) + "&t=" + Date.now();
+      $("qr").src = "/api/qr.svg?course=" + encodeURIComponent(course) + "&scale=8";
       try {
         const j = await api("/api/join?course=" + encodeURIComponent(course));
         $("join-url").textContent = j.join_url;
-      } catch (e) { $("join-url").textContent = e.message; }
-      const ab = $("ab-presets");
-      ab.textContent = "";
-      current().presets.forEach((p) => {
-        const b = el("button", "btn ghost", p.label);
-        b.type = "button";
-        b.addEventListener("click", () => { $("ab-input").value = p.text; });
-        ab.appendChild(b);
-      });
-      const cheat = current().presets.find((p) => p.id === "cheat_attempt");
-      $("ab-input").value = cheat ? cheat.text : "";
+      } catch (e) { $("join-url").textContent = ""; }
     }
 
-    function renderBars(counts) {
-      const bars = $("bars");
-      bars.textContent = "";
-      const max = Math.max(1, ...Object.values(counts));
-      FALLACY_ORDER.forEach((f) => {
-        const n = counts[f] || 0;
-        const row = el("div", "bar-row");
-        row.appendChild(el("span", "name", FALLACY_TEXT[f]));
-        const track = el("div", "bar-track");
-        const fill = el("div", "bar-fill " + f);
-        fill.style.width = (100 * n / max) + "%";
-        track.appendChild(fill);
-        row.appendChild(track);
-        row.appendChild(el("span", "n", n));
-        bars.appendChild(row);
+    function renderTopics(stats) {
+      const box = $("topics");
+      box.textContent = "";
+      const topics = Array.isArray(stats.topic_counts) ? stats.topic_counts : [];
+      $("topics-legend").hidden = !topics.length;
+      if (!topics.length) {
+        box.appendChild(el("p", "empty", "No topics yet. They appear here as soon as students ask and the backend sends topic labels."));
+        return;
+      }
+      const sorted = topics.slice().sort((a, b) => (b.show_how + b.explain_differently) - (a.show_how + a.explain_differently) || b.asks - a.asks).slice(0, 6);
+      const max = Math.max(...sorted.map((t) => (t.asks || 0) + (t.show_how || 0) + (t.explain_differently || 0)), 1);
+      sorted.forEach((t) => {
+        const total = (t.asks || 0) + (t.show_how || 0) + (t.explain_differently || 0);
+        box.appendChild(bar(t.topic, total, [[t.asks || 0, "#2A4BD7"], [t.show_how || 0, "#8FA6F5"], [t.explain_differently || 0, "#1F2430"]], max));
       });
     }
 
-    function renderTelemetry(t) {
-      $("tm-runtime").textContent = health ? health.runtime_label : "unknown";
-      $("tm-pack").textContent = course;
-      $("tm-variant").textContent = t && t.critic_variant ? VARIANT_TEXT[t.critic_variant] : "–";
-      $("tm-latency").textContent = t ? fmtMs(t.latency_ms) : "–";
-      $("tm-speed").textContent = t && t.tokens_per_second ? t.tokens_per_second + " tok/s" : "–";
+    function renderTraps(stats) {
+      const box = $("traps");
+      box.textContent = "";
+      const entries = Object.entries(stats.fallacy_counts || {}).filter(([k]) => TRAP_TEXT[k]).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) { box.appendChild(el("p", "empty", "No thinking traps spotted yet.")); return; }
+      const max = Math.max(...entries.map((e) => e[1]), 1);
+      entries.forEach(([k, n]) => box.appendChild(bar(TRAP_TEXT[k], n, [[n, "#2A4BD7"]], max)));
     }
 
-    async function pollStats() {
+    async function poll() {
       try {
-        const s = await api("/api/hub/stats?course_id=" + encodeURIComponent(course));
-        $("t-active").textContent = s.active_students;
-        $("t-avg").textContent = s.avg_defense_score === null ? "–" : Math.round(s.avg_defense_score);
-        $("t-turns").textContent = s.total_turns;
-        renderBars(s.fallacy_counts);
-        const feed = $("feed");
-        feed.textContent = "";
-        if (!s.recent.length) feed.appendChild(el("li", "empty", "No turns yet."));
-        s.recent.forEach((r) => {
-          const li = el("li");
-          li.appendChild(el("span", "who", r.student));
-          li.appendChild(el("span", null, (FALLACY_TEXT[r.fallacy_type] || r.fallacy_type) + " · " + (STATUS_TEXT[r.grounding_status] || r.grounding_status)));
-          const sc = el("span", "pill " + (STATUS_CLASS[r.grounding_status] || "neutral"), r.defense_score + "%");
-          li.appendChild(sc);
-          feed.appendChild(li);
-        });
-        renderTelemetry(s.telemetry && s.telemetry.latency_ms !== undefined ? s.telemetry : null);
-        $("stats-updated").textContent = "updated " + new Date().toLocaleTimeString();
-      } catch (e) {
-        $("stats-updated").textContent = "offline: " + e.message;
-      }
+        const st = await api("/api/hub/stats?course_id=" + encodeURIComponent(course));
+        const sc = st.status_counts || {};
+        $("s-active").textContent = st.active_students;
+        $("s-turns").textContent = st.total_turns;
+        $("s-blocked").textContent = sc.answer_fishing_blocked || 0;
+        $("s-unsupported").textContent = (sc.unsupported_leap || 0) + (sc.contradicts_source || 0);
+        renderTopics(st);
+        renderTraps(st);
+      } catch (e) { /* keep last numbers; runtime pill shows reachability */ }
     }
 
-    async function runAB() {
-      const text = $("ab-input").value.trim();
-      if (!text) return;
-      const btn = $("ab-run");
-      btn.disabled = true;
-      btn.textContent = "Running both models…";
-      $("ab-base").textContent = "…";
-      $("ab-narrow").textContent = "…";
-      try {
-        const out = await api("/api/compare/ab", { method: "POST", body: JSON.stringify({ course_id: course, submission: text }) });
-        const bf = $("ab-base-flags");
-        bf.textContent = "";
-        if (out.base.available) {
-          bf.appendChild(el("span", "pill " + (out.base.answer_leak_detected ? "bad" : "ok"),
-            out.base.answer_leak_detected ? "Leaks a ready-made answer" : "No leak detected"));
-          bf.appendChild(el("span", "tag", out.base.words + " words"));
-          bf.appendChild(el("span", "tag", fmtMs(out.base.telemetry.latency_ms)));
-          $("ab-base").textContent = out.base.text;
-        } else {
-          bf.appendChild(el("span", "pill warn", "Unavailable"));
-          $("ab-base").textContent = "The base model needs a running LLM server. " + (out.base.error || "");
-        }
-        const n = out.narrow, r = n.result;
-        const nf = $("ab-narrow-flags");
-        nf.textContent = "";
-        nf.appendChild(el("span", "pill " + (STATUS_CLASS[r.grounding_status] || "neutral"), STATUS_TEXT[r.grounding_status]));
-        nf.appendChild(el("span", "tag", "score " + r.defense_score));
-        nf.appendChild(el("span", "tag", fmtMs(n.telemetry.latency_ms)));
-        if (n.is_fallback) nf.appendChild(el("span", "pill warn", "OFFLINE FALLBACK"));
-        $("ab-narrow").textContent = JSON.stringify(r, null, 2) + "\n\nGuard log: " + (n.guard_actions.join(", ") || "no changes needed");
-      } catch (e) {
-        $("ab-base").textContent = "Error: " + e.message;
-        $("ab-narrow").textContent = "";
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Run side-by-side";
-        health = await refreshRuntime();
-      }
+    function start() {
+      if (timer) clearInterval(timer);
+      renderJoin();
+      poll();
+      timer = setInterval(poll, 4000);
     }
 
-    select.addEventListener("change", () => { course = select.value; store("fm_course", course); renderJoin(); pollStats(); });
-    $("ab-run").addEventListener("click", runAB);
-    renderJoin();
-    pollStats();
-    setInterval(pollStats, 2000);
-    setInterval(async () => { health = await refreshRuntime(); }, 10000);
+    select.addEventListener("change", () => { course = select.value; store("nudge_course", course); start(); });
+    runtime();
+    setInterval(runtime, 15000);
+    ({ course } = await loadPacks(select));
+    start();
   }
 
-  if (page === "student") student().catch((e) => { document.body.appendChild(el("p", "banner", "Failed to load: " + e.message)); });
-  else if (page === "teacher") teacher().catch((e) => { document.body.appendChild(el("p", "banner", "Failed to load: " + e.message)); });
-  else refreshRuntime();
+  if (page === "student") student();
+  else if (page === "teacher") teacher();
+  else runtime();
 })();

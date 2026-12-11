@@ -1,0 +1,40 @@
+{
+  "course_id": "phone_ban_debate",
+  "learning_goal": "Build an argument about school phone rules that weighs evidence on both sides and does not treat a correlation as proof of cause.",
+  "criteria": [
+    {
+      "id": "both_sides",
+      "weight": 35,
+      "description": "Engages with [S1] and [S2] instead of citing only one side."
+    },
+    {
+      "id": "causal_caution",
+      "weight": 30,
+      "description": "Notices that [S3] shows a correlation and names other possible causes."
+    },
+    {
+      "id": "limits",
+      "weight": 20,
+      "description": "Notices limits: one school ([S1]), self-reports ([S2])."
+    },
+    {
+      "id": "own_reasoning",
+      "weight": 15,
+      "description": "States an own position; never asks for a ready-made paragraph."
+    }
+  ],
+  "fallacy_focus": [
+    "cherry_picking",
+    "correlation_vs_causation",
+    "answer_fishing"
+  ],
+  "socratic_templates": {
+    "cherry_picking": "[S2] says many students use phones for learning apps and to reach parents. How does a full ban deal with that?",
+    "correlation_vs_causation": "[S3] says those schools also changed other things that year. How do you know it was the ban that helped?",
+    "answer_fishing": "I won't write it for you, but let's build it. Which one point from [S2] would you lead with, and why?",
+    "unverified_assumption": "Which sentence in [S1], [S2] or [S3] supports that step, and if none does, how could you find out?",
+    "strawman": "Is that what people on the other side actually say in [S2]? How would they put it?",
+    "false_dichotomy": "Is it really ban or no rules at all? What options sit in between?",
+    "none": "[S1] covers one school for one term. What would make you more sure the result holds elsewhere?"
+  }
+}

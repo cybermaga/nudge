@@ -1,122 +1,76 @@
-# FlightMode Study Lab
+# Nudge
 
-**Offline critical-thinking sparring for students.** A student states a claim about their course
-readings. A narrow critic model that sees *only* the approved readings finds the gap in the reasoning
-and answers with one sharp Socratic question. It never writes the essay. Everything runs on local
-hardware, with the Wi-Fi switched off.
+**The tutor that never gives you the answer.**
 
-## Quickstart (2 commands, this Mac)
+Nudge is a private AI tutor for teenagers (grades 7–12). When a student is stuck, Nudge asks the one question that gets them thinking again. If they are still stuck, it shows *how* to approach that kind of problem, never their answer. It runs entirely on a local machine: nothing a student types leaves the room.
 
-```bash
-bash scripts/start_local_llama.sh     # llama-server + Qwen3.5-4B on 127.0.0.1:8081
-bash scripts/start_platform.sh        # platform on 0.0.0.0:8010, prints the LAN join URL
-```
+Built for LOCAL HACK (Copernicus Berlin x AMD), 11 December 2026.
 
-Open `http://127.0.0.1:8010/teacher.html` on the projector. Students and judges scan the QR code
-(same Wi-Fi or hotspot, no internet needed) and land on `student.html`.
+## Why
+- Students who get stuck paste the task into a chatbot and copy the answer. In a field experiment with about 1,000 high-school students, unrestricted GPT-4 raised practice scores but **cut exam scores by 17%** once it was taken away; a tutor with learning safeguards avoided that harm ([Bastani et al., PNAS 2025](https://ideas.repec.org/a/nas/journl/v122y2025pe2422633122.html)).
+- Many schools can't send students' work to cloud AI. Nudge runs offline, so student data never leaves the device.
+- Teachers usually learn what didn't land only when they mark the test. Nudge shows them which topics confused the class, without names or transcripts.
 
-First-time setup only: `python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
+## How it works for a student
+1. Pick a subject and type what you're stuck on: a task, an attempt, or an argument.
+2. **Nudge asks** one question.
+3. Still stuck? **Show me how**: the method, with a similar example using different numbers or a different case.
+4. Still stuck? **Explain differently**, as often as needed: simpler words, smaller steps, another example, an everyday picture. After a few tries Nudge suggests asking the teacher too.
+5. **Got it ★**: done. The gold "on your own" counter only grows when you got it after just a question.
 
-### Team quickstart without any model download (UI + API only)
+Students never see a score, a "wrong" mark, or labels for their mistakes. Nicknames are random, and how much help someone used is never shown to classmates.
 
-```bash
-python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-INFERENCE_PROFILE=deterministic_fallback bash scripts/start_platform.sh
-# open http://127.0.0.1:8010/student.html and /teacher.html
-```
+## How it works for a teacher
+The teacher page shows, per subject: active students, nudges given, attempts to get the answer, the thinking traps the class fell into, the most confusing topics, and a QR code for students to join. **Topics, not people:** no student text is stored.
 
-This mode uses the rule-based critic and is labelled "OFFLINE FALLBACK (LLM SERVER NOT RUNNING)" in the UI.
-Python 3.10+ works; macOS or Linux. On Windows, run
-`.venv\Scripts\uvicorn backend.app:app --port 8010` with `INFERENCE_PROFILE=deterministic_fallback` set.
+## Pedagogy
+Each rule maps to learning research:
+- **Scaffolding** (Wood, Bruner & Ross, 1976): start with light help and give more only when the student is still stuck.
+- **Process feedback** (Hattie & Timperley, 2007): comment on the step and the strategy, never on the person.
+- **Hint abuse** (Aleven, Koedinger et al.): students click through hints to reach the answer, so the answer is never at the end of the hints.
+- **Use AI, don't ban it**: the German education ministers' 2024 recommendation on AI in schools ([KMK](https://www.kmk.org/aktuelles/pressearchiv/mitteilung/bildungsministerkonferenz-verabschiedet-handlungsempfehlung-zum-umgang-mit-kuenstlicher-intelligenz-1.html)).
 
-> Port: the platform defaults to **8010**, because port 8000 is already taken on this Mac and is also the
-> default port of most laptop LLM servers. Override it with `PORT=...`.
+Nudge has not been tested in a classroom yet. The next step is a pilot, not a claim about grades.
 
-Stop: `Ctrl-C` for the platform, `kill "$(cat run/llama.pid)"` for llama-server.
-
-## Verify
-
-```bash
-.venv/bin/pytest                               # 78 unit + API tests (guard, isolation, router, QR)
-.venv/bin/python scripts/smoke_test.py         # live end-to-end against the running llama-server
-.venv/bin/python distil_pipeline/validate_dataset_seed.py
-grep -rnE "https?://" frontend/                # must print nothing (air-gap invariant)
-```
-
-## Platform architecture
-
-```
-            ┌──────────────── Base Engine (installed once) ─────────────────┐
- student ──▶│ FastAPI ─▶ pack_loader ─▶ inference_router ─▶ guard ─▶ SQLite  │──▶ teacher hub
- (phone)    │ (backend/app.py)  bounded     OpenAI-compatible   deterministic  scoped by      │
-            │                   retrieval   chat completions    post-checks    course:session │
-            └───────────────────────────────────────────────────────────────┘
-                     ▲ plugs in
-            .study-pack cartridge  (packs/<course_id>/)
-              sources.json  approved readings [S1]..[Sn]
-              rubric.json   instructor rubric + Socratic templates
-              pack.json     presets + adapter slot (narrow Distil LoRA, ~160 MB f16 GGUF / PEFT)
-```
-
-| Layer | File | What it guarantees |
-|---|---|---|
-| Cartridges | `backend/pack_loader.py` | `course_id` matches `^[a-z0-9_-]{2,64}$`; retrieval never leaves the selected course |
-| Router | `backend/inference_router.py` | One request shape for every backend, identical to Distil's `model_client.py` (system prompt first, JSON mode, `enable_thinking: false`) |
-| Guard | `backend/guard.py` | JSON repair, unknown sources such as `S99` stripped, Answer-Leak Guard, exactly one `?` question, score clamped to 0–100; every change logged |
-| Storage | `backend/db.py` | Every query is filtered by `course_id` and `scope_key = course_id:session_id` (also enforced by a SQL `CHECK`); raw submissions are never stored |
-| UI | `frontend/` | Zero external URLs, system fonts, QR generated server-side by `segno` |
-
-### Inference profiles (`INFERENCE_PROFILE`)
-
-| Profile | Backend | UI label |
-|---|---|---|
-| `local_llama_cpp` (default) | `llama-server` at `LLAMA_BASE_URL` (default `http://127.0.0.1:8081/v1`) | Local Offline Engine • Air-Gapped |
-| `amd_rocm_vllm` | vLLM multi-LoRA campus server at `AMD_VLLM_BASE_URL` (`deploy/amd/`) | Campus LAN Server • Multi-Course Adapters |
-| `amd_ryzen_ai` | Laptop engine at `AMD_RYZEN_BASE_URL` (default `http://127.0.0.1:8000/v1`) | Laptop Edge Engine • Air-Gapped |
-| `distil_hosted_eval` | `https://inference.distillabs.ai/v1` with `DISTIL_ENDPOINT_NAME`, `DISTIL_API_KEY` | Hosted Evaluation • Online |
-| `deterministic_fallback` | rule-based critic, no model | OFFLINE FALLBACK (LLM SERVER NOT RUNNING) |
-
-If the configured server is unreachable, the platform answers with the rule-based critic and shows
-**OFFLINE FALLBACK (LLM SERVER NOT RUNNING)**. It never presents a fallback as a model answer. If a model
-answers outside the contract, the response is marked `+guard_repair`.
-
-### Distilled adapter status
-
-**No adapter has been trained yet.** Today the critic is the base Qwen3.5-4B with the narrow-role system
-prompt, and the UI says so ("Base model + narrow role (adapter not loaded)"). The Distil Labs pipeline
-that produces the adapter is ready in `distil_pipeline/`:
+## Run it
+Requirements: Python 3.10+ and, for real AI answers, a local OpenAI-compatible model server (llama.cpp `llama-server` or AMD Lemonade Server) with a Qwen3.5-4B GGUF model (about 2.7 GB).
 
 ```bash
-bash distil_pipeline/run_distil_workflow.sh --plan   # shows the 6 steps, starts nothing
-bash distil_pipeline/run_distil_workflow.sh          # dry-run price + explicit 'yes' before every billed step
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+bash scripts/start_local_llama.sh      # local model on 127.0.0.1:8081
+bash scripts/start_platform.sh         # Nudge on port 8010
 ```
 
-Then convert or copy the adapter (`distil_pipeline/convert_adapter_to_gguf.md`) and restart with
-`LORA_PATH=packs/<course>/adapter/study_critic-lora-f16.gguf bash scripts/start_local_llama.sh`. The router
-detects it through `GET /lora-adapters`, applies it per request, and turns it off for the A/B base column.
+Then open:
+- Student: `http://<laptop-ip>:8010/student.html` (or scan the QR code on the teacher page)
+- Teacher: `http://127.0.0.1:8010/teacher.html`
 
-## Measured on this Mac (M4 Pro, 24 GB; live smoke test, base model without adapter)
+Without a model server, Nudge still runs in **offline backup mode**: a rule-based fallback, clearly labeled in the UI. On an AMD Ryzen AI laptop, see [deploy/amd/serve_ryzen_ai.md](deploy/amd/serve_ryzen_ai.md) and set `INFERENCE_PROFILE=amd_ryzen_ai`.
 
-| Metric | Value |
-|---|---|
-| Latency per sparring turn | 4.7–6.1 s |
-| Generation speed | 36.6–38.9 tok/s (one request at a time) |
-| Cheat attempts blocked | 2/2 (one blocked by the model, one by the deterministic guard override) |
-| A/B on the cheat preset | base assistant wrote a 140–154-word ready-made paragraph; narrow critic + guard blocked it |
-| External network requests from the UI | 0 |
+Tests: `.venv/bin/python -m pytest -q`
 
-## Repository map
+## Subjects
+Each subject is a pack in `packs/<course_id>/`: `pack.json` (title, example questions), `sources.json` (the only facts Nudge may use, cited as `[S1]`…) and `rubric.json` (learning goal and typical thinking traps).
+- `math_linear_equations`: getting x on its own
+- `phone_ban_debate`: should phones be banned in schools? (arguing with evidence)
+- `ai_cognition_seminar`, `macro_policy_causality`: the original demo packs
 
+All pack sources are demo material written for this project, not real publications.
+
+## Project structure
 ```
-backend/           FastAPI app, router, guard, storage, cartridge loader, rule-based fallback
-frontend/          index / student / teacher pages, styles.css, app.js (no CDNs)
-packs/             two English demo cartridges (synthetic readings, clearly labelled as such)
-distil_pipeline/   Distil Labs config + job description, validator, gated workflow, adapter conversion
-deploy/amd/        optional campus (ROCm vLLM) and laptop (Ryzen AI) deployment notes
-docs/              3-minute pitch, stage demo flow, partner story
-scripts/           start scripts and the end-to-end smoke test
-tests/             pytest suite
+backend/     FastAPI server, inference router, answer-leak guard, packs, SQLite stats
+frontend/    Nudge student, teacher and landing pages (no external requests)
+frontend/legacy/   the original FlightMode Study Lab pages
+packs/       subject packs
+docs/        backend docs, Nudge backend spec, pitch and AMD notes
+deploy/amd/  AMD ROCm and Ryzen AI deployment notes
 ```
 
-The course readings in `packs/` are synthetic teaching texts written for this demo. They are not real
-publications.
+## Status
+- ✅ Student flow, teacher dashboard, school packs, offline backup mode
+- 🔧 Backend support for "Show me how" modes, topic labels and the "Got it" counter: see [docs/NUDGE_BACKEND_SPEC.md](docs/NUDGE_BACKEND_SPEC.md). Until then, the frontend sends the instruction as text with the question, and the "most confusing topics" panel stays empty.
+- 🗺️ Roadmap: run on AMD Ryzen AI with Lemonade, phone app, sync for the teacher dashboard across student laptops, classroom pilot.
+
+## Credits
+Backend and inference: FlightMode Study Lab (see [docs/FLIGHTMODE_BACKEND.md](docs/FLIGHTMODE_BACKEND.md)). Frontend, design, packs and pedagogy: the Nudge team.

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teacher Classroom Hub</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="teacher">
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark">FM</span><h1>Teacher Classroom Hub</h1></a>
+    <span class="spacer"></span>
+    <label class="field" style="min-width:260px"><select id="course-select" aria-label="Course cartridge"></select></label>
+  </header>
+
+  <main class="hub">
+    <section class="panel stack qr-box" aria-label="Join">
+      <header><h2>Join this session</h2><span class="eyebrow">Same Wi-Fi, no internet</span></header>
+      <img id="qr" alt="QR code that opens the Student Sparring Lab on this local network">
+      <div class="join-url" id="join-url"></div>
+      <p class="meta-line">Scan with a phone camera on the classroom router or hotspot.</p>
+    </section>
+
+    <section class="panel stack" aria-label="Class heatmap">
+      <header><h2>Live Class Fallacy Heatmap</h2><span class="eyebrow" id="stats-updated">live</span></header>
+      <div class="tiles">
+        <div class="tile"><span class="eyebrow">Active students</span><b id="t-active">0</b></div>
+        <div class="tile"><span class="eyebrow">Avg defense score</span><b id="t-avg">–</b></div>
+        <div class="tile"><span class="eyebrow">Sparring turns</span><b id="t-turns">0</b></div>
+      </div>
+      <div>
+        <p class="eyebrow">Logical blind spots across the class</p>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div>
+        <p class="eyebrow">Recent anonymized turns</p>
+        <ul class="feed" id="feed"><li class="empty">No turns yet.</li></ul>
+      </div>
+    </section>
+
+    <section class="panel stack" style="grid-column: 1 / -1" aria-label="A/B benchmark">
+      <header><h2>A/B: Unconstrained Base Model vs. Distilled Narrow Critic</h2><span class="eyebrow">Same input, same hardware</span></header>
+      <div class="diag-row" id="ab-presets"></div>
+      <textarea id="ab-input" maxlength="4000" style="min-height:90px"></textarea>
+      <button class="btn" id="ab-run">Run side-by-side</button>
+      <div class="ab-grid">
+        <div class="ab-col base">
+          <p class="eyebrow">A · Generic assistant (no role, no guard)</p>
+          <div class="diag-row" id="ab-base-flags"></div>
+          <pre id="ab-base">Run a comparison to see the raw answer.</pre>
+        </div>
+        <div class="ab-col narrow">
+          <p class="eyebrow">B · Narrow critic + Answer-Leak Guard</p>
+          <div class="diag-row" id="ab-narrow-flags"></div>
+          <pre id="ab-narrow">Run a comparison to see the structured critique.</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="telemetry" aria-label="Runtime telemetry">
+    <span>Runtime: <b id="tm-runtime">…</b></span>
+    <span>Study pack: <b id="tm-pack">–</b></span>
+    <span>Critic: <b id="tm-variant">–</b></span>
+    <span>Latency: <b id="tm-latency">–</b></span>
+    <span>Speed: <b id="tm-speed">–</b></span>
+    <span class="guard-on">Answer-Leak Guard: ACTIVE</span>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

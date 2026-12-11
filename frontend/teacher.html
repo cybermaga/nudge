@@ -1,71 +1,65 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Teacher Classroom Hub</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2A4BD7">
+<title>Nudge · Teacher</title>
+<link rel="stylesheet" href="styles.css">
 </head>
 <body data-page="teacher">
-  <header class="topbar">
-    <a class="brand" href="index.html"><span class="brand-mark">FM</span><h1>Teacher Classroom Hub</h1></a>
-    <span class="spacer"></span>
-    <label class="field" style="min-width:260px"><select id="course-select" aria-label="Course cartridge"></select></label>
+<div class="wrap wide">
+  <header class="top">
+    <div class="row" style="align-items: flex-end; gap: 0">
+      <a class="brand" href="./" aria-label="Nudge home"><svg viewBox="0 0 100 120" aria-hidden="true"><path d="M26 102 L26 48 M26 64 C28 38 72 38 72 62 L72 78" fill="none" stroke="#2A4BD7" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="82" cy="98" r="11" fill="#F2B33D"></circle></svg><span>udge</span></a>
+      <span class="brand-sub">for teachers</span>
+    </div>
+    <div class="top-right">
+      <select id="subject" class="subject" aria-label="Subject"></select>
+      <span class="pill" id="runtime">Checking the local AI…</span>
+    </div>
   </header>
 
-  <main class="hub">
-    <section class="panel stack qr-box" aria-label="Join">
-      <header><h2>Join this session</h2><span class="eyebrow">Same Wi-Fi, no internet</span></header>
-      <img id="qr" alt="QR code that opens the Student Sparring Lab on this local network">
-      <div class="join-url" id="join-url"></div>
-      <p class="meta-line">Scan with a phone camera on the classroom router or hotspot.</p>
-    </section>
+  <div>
+    <h1>Where your class got stuck</h1>
+    <p class="muted" style="margin: 6px 0 0">Topics, not people. No student text is stored. Updates every few seconds.</p>
+  </div>
 
-    <section class="panel stack" aria-label="Class heatmap">
-      <header><h2>Live Class Fallacy Heatmap</h2><span class="eyebrow" id="stats-updated">live</span></header>
-      <div class="tiles">
-        <div class="tile"><span class="eyebrow">Active students</span><b id="t-active">0</b></div>
-        <div class="tile"><span class="eyebrow">Avg defense score</span><b id="t-avg">–</b></div>
-        <div class="tile"><span class="eyebrow">Sparring turns</span><b id="t-turns">0</b></div>
-      </div>
-      <div>
-        <p class="eyebrow">Logical blind spots across the class</p>
-        <div class="bars" id="bars"></div>
-      </div>
-      <div>
-        <p class="eyebrow">Recent anonymized turns</p>
-        <ul class="feed" id="feed"><li class="empty">No turns yet.</li></ul>
-      </div>
-    </section>
+  <div class="grid">
+    <div class="stat"><b id="s-active">–</b><span class="muted">students active now</span></div>
+    <div class="stat"><b id="s-turns">–</b><span class="muted">nudges given</span></div>
+    <div class="stat"><b id="s-blocked">–</b><span class="muted">times someone tried to get the answer</span></div>
+  </div>
 
-    <section class="panel stack" style="grid-column: 1 / -1" aria-label="A/B benchmark">
-      <header><h2>A/B: Unconstrained Base Model vs. Distilled Narrow Critic</h2><span class="eyebrow">Same input, same hardware</span></header>
-      <div class="diag-row" id="ab-presets"></div>
-      <textarea id="ab-input" maxlength="4000" style="min-height:90px"></textarea>
-      <button class="btn" id="ab-run">Run side-by-side</button>
-      <div class="ab-grid">
-        <div class="ab-col base">
-          <p class="eyebrow">A · Generic assistant (no role, no guard)</p>
-          <div class="diag-row" id="ab-base-flags"></div>
-          <pre id="ab-base">Run a comparison to see the raw answer.</pre>
-        </div>
-        <div class="ab-col narrow">
-          <p class="eyebrow">B · Narrow critic + Answer-Leak Guard</p>
-          <div class="diag-row" id="ab-narrow-flags"></div>
-          <pre id="ab-narrow">Run a comparison to see the structured critique.</pre>
-        </div>
-      </div>
-    </section>
-  </main>
+  <div class="layout">
+    <div class="main">
+      <section class="card" aria-labelledby="topics-title">
+        <h2 id="topics-title">Most confusing topics</h2>
+        <div class="legend" id="topics-legend" hidden><span><i style="background:#2A4BD7"></i>asked</span><span><i style="background:#8FA6F5"></i>needed “show me how”</span><span><i style="background:#1F2430"></i>needed it explained again</span></div>
+        <div class="bars" id="topics"></div>
+      </section>
+      <section class="card" aria-labelledby="traps-title">
+        <h2 id="traps-title">Thinking traps in your class</h2>
+        <p class="small muted" style="margin:0">How often Nudge spotted each reasoning gap. Students never see these labels.</p>
+        <div class="bars" id="traps"></div>
+      </section>
+    </div>
+    <aside class="side">
+      <section class="card" aria-labelledby="join-title">
+        <h2 id="join-title">Students join here</h2>
+        <div class="qr"><img id="qr" alt="QR code to open Nudge for this subject"></div>
+        <p class="url" id="join-url"></p>
+      </section>
+      <section class="card">
+        <h2>Not backed by your material</h2>
+        <p class="muted small" style="margin:0">Arguments that went beyond or against the sources.</p>
+        <b id="s-unsupported" style="font-size: 34px; color: #2A4BD7">–</b>
+      </section>
+    </aside>
+  </div>
 
-  <footer class="telemetry" aria-label="Runtime telemetry">
-    <span>Runtime: <b id="tm-runtime">…</b></span>
-    <span>Study pack: <b id="tm-pack">–</b></span>
-    <span>Critic: <b id="tm-variant">–</b></span>
-    <span>Latency: <b id="tm-latency">–</b></span>
-    <span>Speed: <b id="tm-speed">–</b></span>
-    <span class="guard-on">Answer-Leak Guard: ACTIVE</span>
-  </footer>
-  <script src="app.js"></script>
+  <p class="foot">Everything runs on this laptop. Nothing leaves the room.</p>
+</div>
+<script src="app.js"></script>
 </body>
 </html>

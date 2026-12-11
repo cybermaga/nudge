@@ -1,0 +1,20 @@
+[
+  {
+    "source_id": "S1",
+    "title": "One school's phone-free term",
+    "kind": "School report (demo, illustrative)",
+    "text": "An imaginary secondary school collected phones at the start of each day for one term. Teachers reported fewer interruptions in class, and students said in a survey that they found it easier to concentrate. The report only covers one school for one term and has no comparison school."
+  },
+  {
+    "source_id": "S2",
+    "title": "What students use phones for",
+    "kind": "Student survey (demo, illustrative)",
+    "text": "In an imaginary survey of students aged 13 to 18, many said they use their phones at school for dictionary and calculator apps, school timetables and to contact parents about pick-ups or emergencies. Some also said the phone is a distraction they find hard to ignore. The survey reports what students say, not what they actually do."
+  },
+  {
+    "source_id": "S3",
+    "title": "Comparing schools with and without bans",
+    "kind": "Comparison (demo, illustrative)",
+    "text": "An imaginary comparison found that schools with phone bans had slightly better average grades. But many of those schools introduced other changes in the same year, such as new homework clubs and smaller classes, and the schools chose themselves whether to ban phones. The comparison shows the two things appear together, not that the ban caused the better grades."
+  }
+]
